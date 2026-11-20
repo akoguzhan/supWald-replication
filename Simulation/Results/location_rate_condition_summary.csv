@@ -1,0 +1,13 @@
+"error","N","T","path","n_over_T","method","rejection_rate","n_valid","n_total","failure_rate"
+"gaussian",40,Inf,"gaussian_reference",0,"AS-P",0.0893333333333333,1500,1500,0
+"bernoulli",40,8,"bad_T_sqrt_n",5,"AS-P",0.184,1500,1500,0
+"bernoulli",40,40,"boundary_T_n",1,"AS-P",0.121333333333333,1500,1500,0
+"bernoulli",40,1600,"good_T_n2",0.025,"AS-P",0.0986666666666667,1500,1500,0
+"gaussian",80,Inf,"gaussian_reference",0,"AS-P",0.0773333333333333,1500,1500,0
+"bernoulli",80,9,"bad_T_sqrt_n",8.88888888888889,"AS-P",0.197333333333333,1500,1500,0
+"bernoulli",80,80,"boundary_T_n",1,"AS-P",0.0986666666666667,1500,1500,0
+"bernoulli",80,6400,"good_T_n2",0.0125,"AS-P",0.084,1500,1500,0
+"gaussian",160,Inf,"gaussian_reference",0,"AS-P",0.076,1500,1500,0
+"bernoulli",160,13,"bad_T_sqrt_n",12.3076923076923,"AS-P",0.206666666666667,1500,1500,0
+"bernoulli",160,160,"boundary_T_n",1,"AS-P",0.0646666666666667,1500,1500,0
+"bernoulli",160,25600,"good_T_n2",0.00625,"AS-P",0.0766666666666667,1500,1500,0

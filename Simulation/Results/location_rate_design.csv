@@ -1,0 +1,13 @@
+"error","N","Tobs","path","n_over_T"
+"gaussian",40,1,"gaussian_reference",0
+"bernoulli",40,8,"bad_T_sqrt_n",5
+"bernoulli",40,40,"boundary_T_n",1
+"bernoulli",40,1600,"good_T_n2",0.025
+"gaussian",80,1,"gaussian_reference",0
+"bernoulli",80,9,"bad_T_sqrt_n",8.88888888888889
+"bernoulli",80,80,"boundary_T_n",1
+"bernoulli",80,6400,"good_T_n2",0.0125
+"gaussian",160,1,"gaussian_reference",0
+"bernoulli",160,13,"bad_T_sqrt_n",12.3076923076923
+"bernoulli",160,160,"boundary_T_n",1
+"bernoulli",160,25600,"good_T_n2",0.00625

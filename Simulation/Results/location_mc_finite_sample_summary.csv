@@ -1,0 +1,9 @@
+"panel","N","method","rejection_rate","n_valid","n_total","failure_rate","B_mc"
+"common spherical",15,"AS-P",0.124,1000,1000,0,999
+"common spherical",15,"MC",0.053,1000,1000,0,999
+"common spherical",30,"AS-P",0.093,1000,1000,0,999
+"common spherical",30,"MC",0.049,1000,1000,0,999
+"common spherical",60,"AS-P",0.083,1000,1000,0,999
+"common spherical",60,"MC",0.052,1000,1000,0,999
+"common spherical",120,"AS-P",0.089,1000,1000,0,999
+"common spherical",120,"MC",0.052,1000,1000,0,999

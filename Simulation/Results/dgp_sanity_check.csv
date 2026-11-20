@@ -1,0 +1,5 @@
+"check","max_abs_covariance_error","tolerance","passed"
+"direct_scaled_means",0.00570656163942118,0.04,TRUE
+"pooled_helper_scaled_means",0.025169044872525,0.06,TRUE
+"pooled_covariance_estimator",0.00152915214383931,0.04,TRUE
+"bernoulli_scaled_means",0.00566417844855238,0.04,TRUE

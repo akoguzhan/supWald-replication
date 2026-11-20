@@ -1,0 +1,2 @@
+This file marks the project root for here::here().
+It is a fallback: if an .Rproj file is present, RStudio's project root is used.

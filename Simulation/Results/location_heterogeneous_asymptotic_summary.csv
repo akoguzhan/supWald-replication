@@ -1,0 +1,7 @@
+"covariance_design","N","kappa_n","method","rejection_rate","n_valid","n_total","failure_rate"
+"common_shape",40,0.613942864532286,"AS-H directional",0.099,1000,1000,0
+"heterogeneous_shape",40,0.616311507363554,"AS-H directional",0.102,1000,1000,0
+"common_shape",80,0.612184086811722,"AS-H directional",0.099,1000,1000,0
+"heterogeneous_shape",80,0.618646814753889,"AS-H directional",0.099,1000,1000,0
+"common_shape",160,0.61109303281156,"AS-H directional",0.084,1000,1000,0
+"heterogeneous_shape",160,0.616254185582859,"AS-H directional",0.079,1000,1000,0
