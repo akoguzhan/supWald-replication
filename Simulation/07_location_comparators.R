@@ -11,6 +11,13 @@
 #   * Yun-He cross-sectional selective test applied to sqrt(T) * Ybar_i
 #   * oracle
 #
+# Covariance: AS-P, MC, naive, split-sample and oracle estimate the common
+# long-run covariance matrix by the pooled EWC estimator from the sample they
+# use (R/feasible_covariance.R); MC uses the pooled Wishart reference, which is
+# exact for these errors. AS-P and MC with the known covariance matrix are
+# reported as benchmarks. Yun-He requires a known variance by construction and
+# uses sigma^2 = 1; SCI-PK estimates its covariance by its own EWC estimator.
+#
 # To control runtime, this is one q = 2, G = 2 Gaussian design with four signal
 # cells. The separate paper experiments already study sample-size convergence,
 # general G, robustness, and Monte Carlo calibration.
@@ -24,6 +31,7 @@ source(sw_path("R", "progress_utils.R"))
 source(sw_path("R", "parallel_utils.R"))
 source(sw_path("R", "asymptotic_tests.R"))
 source(sw_path("R", "simulation_dgps_v2.R"))
+source(sw_path("R", "feasible_covariance.R"))
 source(sw_path("R", "selective_apuy.R"))
 source(sw_path("R", "selective_yun_he.R"))
 source(sw_path("R", "comparator_simulation_helpers.R"))
@@ -99,27 +107,44 @@ if (COMP_REPS < 1L) stop("SUPWALD_LOCATION_COMP_REPS must be positive.")
 run_one <- function(d, rep) {
   seed_data <- SEED_DATA + 71000000L + 10000L * round(10 * d) + rep
   dgp <- comp_make_location_panel_q2(N, Tobs, d, seed = seed_data)
-  Z <- comp_location_scaled_summaries(dgp$Y)
+  # Feasible procedures use the pooled EWC estimate of the long-run covariance
+  # matrix (R/feasible_covariance.R), computed from the panel used by the test:
+  # the full sample, or the clustering and testing halves of sample splitting.
+  Z <- fc_location_panel_summaries(dgp$Y)
 
   as_test <- as_common_g2_test(
-    Z$full, common_cov = diag(Q), reference = reference,
+    Z$full, common_cov = Z$Omega_full, reference = reference,
     nstart = COMP_KMEANS_NSTART, seed = SEED_SUP + rep
   )
   naive_p <- if (is.finite(as_test$W)) {
     stats::pchisq(as_test$W, df = Q * (G - 1L), lower.tail = FALSE)
   } else NA_real_
-  # MC test: fresh Gaussian reference draws, same routine and kmeans seed.
-  mc_ref <- as_mc_reference_kmeans(
-    n = N, q = Q, G = G, B = COMP_MC_DRAWS, nstart = COMP_KMEANS_NSTART,
+  # MC test with the pooled Wishart reference (exact for these errors):
+  # Z ~ N(0, I), S ~ Wishart(I, N K)/(N K), same routine and kmeans seed.
+  mc_ref <- fc_pooled_wishart_reference(
+    N = N, q = Q, G = G, B = COMP_MC_DRAWS, df = N * Z$K_full, nstart = COMP_KMEANS_NSTART,
     kmeans_seed = SEED_SUP + rep,
     draw_seed = SEED_NULL + 73000000L + 2000000L * round(d) + 1000L * rep
   )
   mc_p <- mc_pvalue(as_test$W, mc_ref)
 
-  split <- sim_split_known_identity_test(
-    Z$training, Z$testing, G = G, nstart = COMP_KMEANS_NSTART
+  # Benchmarks with the known covariance matrix I_2.
+  as_known <- as_common_g2_test(
+    Z$full, common_cov = diag(Q), reference = reference,
+    nstart = COMP_KMEANS_NSTART, seed = SEED_SUP + rep
   )
-  oracle <- sim_oracle_known_identity_test(Z$full, dgp$group)
+  mc_known <- mc_pvalue(as_known$W, as_mc_reference_kmeans(
+    n = N, q = Q, G = G, B = COMP_MC_DRAWS, nstart = COMP_KMEANS_NSTART,
+    kmeans_seed = SEED_SUP + rep,
+    draw_seed = SEED_NULL + 73000000L + 2000000L * round(d) + 1000L * rep
+  ))
+
+  split <- sim_split_known_identity_test(
+    Z$training %*% fc_inv_sqrt_sym(Z$Omega_training),
+    Z$testing %*% fc_inv_sqrt_sym(Z$Omega_testing),
+    G = G, nstart = COMP_KMEANS_NSTART
+  )
+  oracle <- sim_oracle_known_identity_test(Z$full %*% fc_inv_sqrt_sym(Z$Omega_full), dgp$group)
 
   apuy <- tryCatch(
     run_apuy_homogeneity_multivariate(
@@ -155,6 +180,9 @@ run_one <- function(d, rep) {
     replication = rep,
     p_as_p = as_test$p_value,
     p_mc = mc_p,
+    p_as_p_known = as_known$p_value,
+    p_mc_known = mc_known,
+    K_ewc = Z$K_full,
     p_naive = naive_p,
     p_split = split$p_value,
     p_apuy = apuy$p_value,
@@ -175,7 +203,7 @@ run_one <- function(d, rep) {
 
 cells <- as.list(D_GRID)
 checkpoint_dir <- sw_checkpoint_dir(
-  "location_selective_comparators",
+  "location_selective_comparators_ewc",
   settings = list(N = N, T = Tobs, d = D_GRID, reps = COMP_REPS,
                   nstart = COMP_KMEANS_NSTART, apuy_ninit = APUY_FOCUSED_NINIT,
                   apuy_iter = APUY_FOCUSED_ITER_MAX, mc_draws = COMP_MC_DRAWS,
@@ -193,6 +221,8 @@ raw <- do.call(rbind, cell_results)
 pmap <- c(
   "AS-P" = "p_as_p",
   "MC" = "p_mc",
+  "AS-P (known covariance)" = "p_as_p_known",
+  "MC (known covariance)" = "p_mc_known",
   "Naive" = "p_naive",
   "Split" = "p_split",
   "SCI-PK" = "p_apuy",

@@ -1,0 +1,1 @@
+N=64;T=256;d=0,2,3,4;reps=1000;nstart=10;pcr_nstart=10;mc_draws=199;ao=TRUE;variance_method=independent

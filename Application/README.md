@@ -14,6 +14,8 @@ Rscript Application/run_all.R
 Common settings (`00_test_implementation.R`):
 
 * every weighted Kmeans fit uses 100 random initializations and at most 10 Lloyd iterations; the Monte Carlo test reruns exactly this routine on each of its 9,999 Gaussian reference samples;
+* long-run covariance matrices: EWC estimator of `R/feasible_covariance.R` (K cosines by Sun's 2013 rule), the estimator used in the simulations; the Monte Carlo test redraws each reference sample's covariance matrices from Wishart(Omega_hat_i, K)/K. Vehicles: pooled within-manufacturer covariance, redrawn from its Wishart law (exact under Gaussian errors);
+* industry portfolios: Pesaran CD statistic of the residuals, and a Monte Carlo test with the full 196 x 196 EWC covariance matrix of the stacked scores (cross-sectional dependence of any form; Driscoll-Kraay-type), K >= 2nq, Wishart redraws, 999 reference samples, 20 starts; switch off with `SUPWALD_FF_FULL_COV=false`;
 * AS-H uses the directional evaluation set for G = 2 and the numerical evaluation set of Section 3.4 of the paper for G = 3;
 * split-sample (Patton-Weller) test: clustering on the first half of the sample, testing on the second;
 * SCI-PK (PanelKmeansInference 0.2.4): joint selective homogeneity test, 100 initializations, EWC long-run variance;

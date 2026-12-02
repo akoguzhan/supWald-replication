@@ -38,6 +38,9 @@ APP_AO_BANDWIDTH_RULE <- function(Tobs) max(1L, floor(Tobs^(1 / 3)))
 if (!exists("run_multistart_kmeans", mode = "function")) {
   source(sw_path("R", "core_utils.R"))
 }
+# Long-run covariance estimator shared with the simulations (EWC with Sun's
+# rule) and the Wishart redraws of the Monte Carlo reference.
+source(sw_path("R", "feasible_covariance.R"))
 
 app_seed_for_G <- function(base_seed, G) as.integer(base_seed + 1000L * as.integer(G))
 

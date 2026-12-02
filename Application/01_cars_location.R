@@ -164,6 +164,15 @@ if (pooled_df <= q) stop("Too few within-manufacturer observations to estimate c
 Sigma_within <- app_force_pd(crossprod(E) / pooled_df)
 n_i <- means_full$n_models
 cov_blocks <- lapply(n_i, function(ni) app_force_pd(Sigma_within / ni))
+# Monte Carlo reference with the pooled covariance redrawn from
+# Wishart(Sigma_within, pooled_df)/pooled_df in every reference sample. Under
+# Gaussian within-manufacturer errors this makes the Monte Carlo test exact,
+# because weighted Kmeans with weights n_i Sigma^-1 is invariant to a common
+# linear transformation of the data.
+wishart_blocks <- function() {
+  S <- fc_wishart(Sigma_within, pooled_df)
+  lapply(n_i, function(ni) S / ni)
+}
 
 # ------------------------------------------------------------------------------
 # Inference over G
@@ -189,7 +198,8 @@ for (G in G_GRID) {
     seed_null = SEED_NULL + 100000L * G,
     iter_max = ITER_MAX,
     min_share = MIN_CLUSTER_SHARE,
-    keep_null = G == G_REPORT
+    keep_null = G == G_REPORT,
+    cov_draw_fun = wishart_blocks
   )
 
   asym <- app_asymptotic_supwald(

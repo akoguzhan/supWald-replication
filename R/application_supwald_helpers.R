@@ -107,6 +107,29 @@ app_kmeanspp_centers <- function(X, G) {
   centers
 }
 
+# Kmeans++ seeding returning the indices of the chosen units.
+app_kmeanspp_indices <- function(X, G) {
+  X <- as.matrix(X)
+  n <- nrow(X)
+  chosen <- integer(G)
+  chosen[1L] <- sample.int(n, 1L)
+  if (G >= 2L) {
+    min_d2 <- rowSums((X - matrix(X[chosen[1L], ], n, ncol(X), byrow = TRUE))^2)
+    for (g in 2:G) {
+      min_d2[chosen[seq_len(g - 1L)]] <- 0
+      if (!any(is.finite(min_d2) & min_d2 > 0)) {
+        chosen[g] <- sample(setdiff(seq_len(n), chosen[seq_len(g - 1L)]), 1L)
+      } else {
+        prob <- pmax(min_d2, 0)
+        prob[!is.finite(prob)] <- 0
+        chosen[g] <- sample.int(n, 1L, prob = prob)
+      }
+      min_d2 <- pmin(min_d2, rowSums((X - matrix(X[chosen[g], ], n, ncol(X), byrow = TRUE))^2))
+    }
+  }
+  chosen
+}
+
 app_lloyd_kmeans_from_centers <- function(X, centers, iter_max = 100L) {
   X <- as.matrix(X)
   centers <- as.matrix(centers)
@@ -228,11 +251,17 @@ app_block_kmeans <- function(
     stop("A covariance block could not be inverted.")
   }
 
+  # Kmeans++ seeding in the metric of the average precision matrix, so that the
+  # routine is invariant to a common linear transformation of the data and the
+  # covariance matrices (needed for the exact pooled Wishart Monte Carlo test).
+  Pbar <- Reduce(`+`, precision) / n
+  Xseed <- X %*% app_matrix_sqrt_pd(Pbar)
   set.seed(seed)
   best <- NULL
 
   for (s in seq_len(nstart)) {
-    centers <- app_kmeanspp_centers(X, G)
+    seed_idx <- app_kmeanspp_indices(Xseed, G)
+    centers <- X[seed_idx, , drop = FALSE]
     cluster <- rep(NA_integer_, n)
     failed <- FALSE
 
@@ -461,8 +490,14 @@ app_gaussian_supwald <- function(
     cov_blocks = NULL, V_full = NULL,
     nstart = 100L, seed_fit = 314159L, seed_null = 98765L,
     iter_max = 100L, min_share = 0.05,
-    keep_null = FALSE
+    keep_null = FALSE, cov_draw_fun = NULL
 ) {
+  # cov_draw_fun: optional function of no arguments, called once per reference
+  # draw after the Gaussian draw. It returns the covariance matrices with which
+  # that reference sample is clustered (a list of blocks, or the full matrix):
+  # e.g. Wishart redraws around the estimates (R/feasible_covariance.R). The
+  # reference samples themselves are always drawn from N(0, estimate). NULL
+  # gives the plug-in reference, clustered with the estimates.
   covariance_structure <- match.arg(covariance_structure)
   X <- as.matrix(X)
 
@@ -494,9 +529,10 @@ app_gaussian_supwald <- function(
       set.seed(seed_null + b)
       if (covariance_structure == "blockdiag") {
         Z <- app_draw_block_gaussian(sqrt_blocks = sqrt_blocks)
+        blocks_b <- if (is.null(cov_draw_fun)) cov_blocks else cov_draw_fun()
         fit_b <- tryCatch(
           app_block_kmeans(
-            Z, cov_blocks, G, nstart = nstart, seed = seed_fit,
+            Z, blocks_b, G, nstart = nstart, seed = seed_fit,
             iter_max = iter_max, min_share = min_share
           ),
           error = function(e) NULL
@@ -504,9 +540,10 @@ app_gaussian_supwald <- function(
       } else {
         z <- as.numeric(sqrtV %*% stats::rnorm(nrow(V_full)))
         Z <- matrix(z, nrow = nrow(X), ncol = ncol(X), byrow = TRUE)
+        V_b <- if (is.null(cov_draw_fun)) V_full else cov_draw_fun()
         fit_b <- tryCatch(
           app_full_cov_kmeans(
-            Z, V_full, G, nstart = nstart, seed = seed_fit,
+            Z, V_b, G, nstart = nstart, seed = seed_fit,
             iter_max = iter_max, min_share = min_share
           ),
           error = function(e) NULL

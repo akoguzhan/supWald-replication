@@ -36,6 +36,7 @@ pick <- function(s, col, ...) {
 getr <- function(s, ...) pick(s, "rejection_rate", ...)
 getn <- function(s, ...) pick(s, "n_valid", ...)
 write_tex <- function(lines, name) {
+  lines <- lines[!grepl("^%", lines)]   # column descriptions stay in this script
   writeLines(lines, file.path(TEX, name))
   message("  wrote Tables/", name)
 }
@@ -120,13 +121,15 @@ block("focused location figure", c("location_selective_comparators_summary.csv",
   comp <- rd("location_selective_comparators_summary.csv")
   acc <- rd("location_selective_comparators_clustering.csv")
   dd <- sort(unique(comp$d))
-  meth <- c("AS-P", "MC", "Split", "Yun-He", "SCI-PK", "Oracle")
+  # Only procedures that estimate the covariance matrix: Yun-He (known variance
+  # by construction) and the known-covariance benchmarks stay in Table 2.
+  meth <- c("AS-P", "MC", "Split", "SCI-PK", "Oracle")
   grDevices::pdf(file.path(FIG, "sim_location_power.pdf"), width = 9, height = 4.2)
   op <- graphics::par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2.2, 0.8), cex = 0.85, las = 1)
   draw_lines(dd, setNames(lapply(meth, function(m) vapply(dd, function(x) getr(comp, d = x, method = m), numeric(1))), meth),
              main = "(a) Rejection frequency")
   acc <- acc[order(acc$d), ]
-  draw_lines(acc$d, list("AS-P" = acc$acc_as, "Split" = acc$acc_split, "Yun-He" = acc$acc_yun_he, "SCI-PK" = acc$acc_apuy),
+  draw_lines(acc$d, list("AS-P" = acc$acc_as, "Split" = acc$acc_split, "SCI-PK" = acc$acc_apuy),
              ylim = c(0.5, 1), ylab = "Share of units correctly classified", main = "(b) Accuracy of the estimated partition",
              hline = NULL)
   graphics::par(op); grDevices::dev.off()
@@ -206,28 +209,61 @@ block("rate table", "location_rate_condition_summary.csv", {
   write_tex(rows, "sim_rate_rows.tex")
 })
 
-# ---- Table 6: robustness -----------------------------------------------------
-block("robustness table", c("location_common_covariance_robustness_summary.csv", "location_heterogeneous_asymptotic_summary.csv"), {
-  rob <- rd("location_common_covariance_robustness_summary.csv")
-  het <- rd("location_heterogeneous_asymptotic_summary.csv")
-  errs <- c(gaussian = "Gaussian", t5 = "Student $t_5$", chisq = "Centered $\\chi^2_4$")
-  rows <- c()
-  for (e in names(errs)) {
-    v <- vapply(c(40, 80, 160), function(n) paste0(pct(getr(rob, error = e, N = n, method = "AS-P true covariance")), " / ",
-                                                   pct(getr(rob, error = e, N = n, method = "AS-P pooled covariance"))), character(1))
-    rows <- c(rows, paste0("AS-P & ", errs[[e]], " & ", paste(v, collapse = " & "), " \\\\"))
-  }
-  for (cd in c("common_shape", "heterogeneous_shape")) {
-    v <- vapply(c(40, 80, 160), function(n) pct(getr(het, covariance_design = cd, N = n)), character(1))
-    rows <- c(rows, paste0("AS-H & ", if (cd == "common_shape") "Common shape" else "Heterogeneous shape", " & ", paste(v, collapse = " & "), " \\\\"))
-  }
-  write_tex(rows, "sim_robustness_rows.tex")
+# ---- Table 6: estimated covariance matrices (script 11) -----------------------
+# Cells with rho = 0.8 are run but not reported (see 11_location_estimated_covariance.R).
+block("estimated-covariance tables", "location_estimated_covariance_summary.csv", {
+  ec <- rd("location_estimated_covariance_summary.csv")
+  ec <- ec[ec$rho < 0.8, ]
+  key <- function(z) paste(z$part, z$cov, z$q, z$G, z$rho, z$N, z$T)
+  cells <- unique(ec[c("part", "cov", "q", "G", "rho", "N", "T")])
+  cells <- cells[order(cells$part, cells$cov, cells$q, cells$G, cells$rho, cells$N), ]
+  lab <- c(common_shape = "Common shape", heterogeneous_shape = "Heterogeneous shape", common = "Common")
+  g <- function(z, m) pct(getr(ec, part = z$part, cov = z$cov, q = z$q, G = z$G, rho = z$rho, N = z$N, T = z$T, method = m))
+  het <- cells[cells$part %in% c("A", "C"), ]
+  rows_h <- c("% columns: design & q & G & rho & (n,T) & AS-H known & AS-H estimated (EWC) & MC known & MC estimated (EWC, Wishart reference)",
+    vapply(seq_len(nrow(het)), function(k) { z <- het[k, ]
+      paste0(lab[[z$cov]], " & ", z$q, " & ", z$G, " & ", z$rho, " & $(", z$N, ",", z$T, ")$ & ",
+             g(z, "AS-H-known (benchmark)"), " & ", g(z, "AS-H-EWC"), " & ",
+             g(z, "MC-known (benchmark)"), " & ", g(z, "MC-EWC-W (proposed)"), " \\\\") }, character(1)))
+  write_tex(rows_h, "sim_estcov_heterogeneous_rows.tex")
+  com <- cells[cells$part == "B", ]
+  rows_c <- c("% columns: rho & (n,T) & AS-P known & AS-P estimated (pooled EWC) & MC estimated (pooled EWC, Wishart reference, exact)",
+    vapply(seq_len(nrow(com)), function(k) { z <- com[k, ]
+      paste0(z$rho, " & $(", z$N, ",", z$T, ")$ & ", g(z, "AS-P-known (benchmark)"), " & ",
+             g(z, "AS-P-EWC (pooled)"), " & ", g(z, "MC-EWC-W (proposed)"), " \\\\") }, character(1)))
+  write_tex(rows_c, "sim_estcov_common_rows.tex")
+  # Main-text table: rows (n, T); columns rho = 0 and rho = 0.5, each with the
+  # asymptotic test with known covariance (benchmark), the asymptotic test with
+  # EWC estimates and the Monte Carlo test with EWC estimates and Wishart
+  # reference. Panel A: common covariance (AS-P); Panel B: heterogeneous shape (AS-H).
+  nt <- unique(cells[cells$part == "B", c("N", "T")]); nt <- nt[order(nt$N, nt$T), ]
+  main_row <- function(part, cov, m_known, m_est) vapply(seq_len(nrow(nt)), function(k) {
+    vals <- unlist(lapply(c(0, 0.5), function(r) {
+      z <- data.frame(part = part, cov = cov, q = 2L, G = 2L, rho = r, N = nt$N[k], T = nt$T[k])
+      c(g(z, m_known), g(z, m_est), g(z, "MC-EWC-W (proposed)"))
+    }))
+    paste0("$(", nt$N[k], ",", nt$T[k], ")$ & ", paste(vals, collapse = " & "), " \\\\")
+  }, character(1))
+  write_tex(main_row("B", "common", "AS-P-known (benchmark)", "AS-P-EWC (pooled)"), "sim_estcov_main_common_rows.tex")
+  write_tex(main_row("A", "heterogeneous_shape", "AS-H-known (benchmark)", "AS-H-EWC"), "sim_estcov_main_heterogeneous_rows.tex")
+})
+
+# ---- (q, G) = (2, 3) pivotal test (script 12) ---------------------------------
+block("q2 G3 table", "location_q2_G3_summary.csv", {
+  g3 <- rd("location_q2_G3_summary.csv")
+  rows <- c("% columns: n & AS-P known & AS-P estimated (pooled EWC) & MC estimated (pooled EWC, Wishart reference) & share of samples where the routine misses a better optimum",
+    vapply(sort(unique(g3$N)), function(n) paste0(n, " & ",
+      pct(getr(g3, N = n, method = "AS-P-known (benchmark)")), " & ",
+      pct(getr(g3, N = n, method = "AS-P-EWC (pooled)")), " & ",
+      pct(getr(g3, N = n, method = "MC-EWC-W (pooled, exact)")), " & ",
+      pct(g3$share_missed_optimum[g3$N == n][1L]), " \\\\"), character(1)))
+  write_tex(rows, "sim_q2_G3_rows.tex")
 })
 
 # ---- Table 7: general G ------------------------------------------------------
 block("general-G table", "location_general_G_summary.csv", {
   gg <- rd("location_general_G_summary.csv")
-  rows <- vapply(sort(unique(gg$N)), function(n) paste0(n, " & ", paste(pct(vapply(2:5, function(G) getr(gg, N = n, G = G), numeric(1))), collapse = " & "), " \\\\"), character(1))
+  rows <- vapply(sort(unique(gg$N)), function(n) paste0(n, " & ", paste(pct(vapply(2:5, function(G) getr(gg, N = n, G = G, method = "AS-P"), numeric(1))), collapse = " & "), " \\\\"), character(1))
   write_tex(rows, "sim_general_G_rows.tex")
 })
 

@@ -1,0 +1,161 @@
+"part","cov","q","G","rho","N","T","method","rejection_rate","n_valid","n_total","failure_rate","se"
+"A","common_shape",2,2,0,30,80,"MC-known (benchmark)",0.032,500,500,0,0.00787095928079926
+"A","common_shape",2,2,0,30,80,"MC-Bartlett",0.24,500,500,0,0.0190997382181013
+"A","common_shape",2,2,0,30,80,"MC-EWC",0.502,500,500,0,0.0223605008888441
+"A","common_shape",2,2,0,30,80,"MC-EWC-W (proposed)",0.058,500,500,0,0.0104533248299285
+"A","common_shape",2,2,0,30,80,"AS-H-known (benchmark)",0.078,500,500,0,0.0119929979571415
+"A","common_shape",2,2,0,30,80,"AS-H-EWC",0.644,500,500,0,0.0214132669156297
+"A","common_shape",2,2,0,50,200,"MC-known (benchmark)",0.044,500,500,0,0.00917213170424411
+"A","common_shape",2,2,0,50,200,"MC-Bartlett",0.162,500,500,0,0.016477621187538
+"A","common_shape",2,2,0,50,200,"MC-EWC",0.308,500,500,0,0.0206463556106156
+"A","common_shape",2,2,0,50,200,"MC-EWC-W (proposed)",0.048,500,500,0,0.00955991631762538
+"A","common_shape",2,2,0,50,200,"AS-H-known (benchmark)",0.09,500,500,0,0.0127984374046209
+"A","common_shape",2,2,0,50,200,"AS-H-EWC",0.42,500,500,0,0.0220726074581142
+"A","common_shape",2,2,0,50,500,"MC-known (benchmark)",0.062,500,500,0,0.0107848041243223
+"A","common_shape",2,2,0,50,500,"MC-Bartlett",0.086,500,500,0,0.0125382614424808
+"A","common_shape",2,2,0,50,500,"MC-EWC",0.138,500,500,0,0.01542439626047
+"A","common_shape",2,2,0,50,500,"MC-EWC-W (proposed)",0.058,500,500,0,0.0104533248299285
+"A","common_shape",2,2,0,50,500,"AS-H-known (benchmark)",0.088,500,500,0,0.0126693330526907
+"A","common_shape",2,2,0,50,500,"AS-H-EWC",0.212,500,500,0,0.0182787308093314
+"A","common_shape",2,2,0,100,500,"MC-known (benchmark)",0.046,500,500,0,0.00936845771725528
+"A","common_shape",2,2,0,100,500,"MC-Bartlett",0.112,500,500,0,0.014103616557465
+"A","common_shape",2,2,0,100,500,"MC-EWC",0.186,500,500,0,0.0174013792556797
+"A","common_shape",2,2,0,100,500,"MC-EWC-W (proposed)",0.052,500,500,0,0.00992935043192655
+"A","common_shape",2,2,0,100,500,"AS-H-known (benchmark)",0.074,500,500,0,0.0117067501895274
+"A","common_shape",2,2,0,100,500,"AS-H-EWC",0.244,500,500,0,0.0192074985357282
+"A","common_shape",2,2,0.5,30,80,"MC-known (benchmark)",0.048,500,500,0,0.00955991631762538
+"A","common_shape",2,2,0.5,30,80,"MC-Bartlett",0.878,500,500,0,0.0146366662871024
+"A","common_shape",2,2,0.5,30,80,"MC-EWC",0.928,500,500,0,0.0115599307956406
+"A","common_shape",2,2,0.5,30,80,"MC-EWC-W (proposed)",0.07,500,500,0,0.0114105214604767
+"A","common_shape",2,2,0.5,30,80,"AS-H-known (benchmark)",0.112,500,500,0,0.014103616557465
+"A","common_shape",2,2,0.5,30,80,"AS-H-EWC",0.962,500,500,0,0.00855055553750749
+"A","common_shape",2,2,0.5,50,200,"MC-known (benchmark)",0.074,500,500,0,0.0117067501895274
+"A","common_shape",2,2,0.5,50,200,"MC-Bartlett",0.79,500,500,0,0.018215378118502
+"A","common_shape",2,2,0.5,50,200,"MC-EWC",0.922,500,500,0,0.0119929979571415
+"A","common_shape",2,2,0.5,50,200,"MC-EWC-W (proposed)",0.112,500,500,0,0.014103616557465
+"A","common_shape",2,2,0.5,50,200,"AS-H-known (benchmark)",0.122,500,500,0,0.0146366662871024
+"A","common_shape",2,2,0.5,50,200,"AS-H-EWC",0.96,500,500,0,0.00876356092008266
+"A","common_shape",2,2,0.5,50,500,"MC-known (benchmark)",0.036,500,500,0,0.0083311463797007
+"A","common_shape",2,2,0.5,50,500,"MC-Bartlett",0.542,500,500,0,0.0222816516443463
+"A","common_shape",2,2,0.5,50,500,"MC-EWC",0.526,500,500,0,0.022330427671677
+"A","common_shape",2,2,0.5,50,500,"MC-EWC-W (proposed)",0.054,500,500,0,0.0101078187557949
+"A","common_shape",2,2,0.5,50,500,"AS-H-known (benchmark)",0.08,500,500,0,0.0121326007104825
+"A","common_shape",2,2,0.5,50,500,"AS-H-EWC",0.642,500,500,0,0.0214399626865347
+"A","common_shape",2,2,0.5,100,500,"MC-known (benchmark)",0.046,500,500,0,0.00936845771725528
+"A","common_shape",2,2,0.5,100,500,"MC-Bartlett",0.786,500,500,0,0.0183414285157945
+"A","common_shape",2,2,0.5,100,500,"MC-EWC",0.782,500,500,0,0.0184648855940133
+"A","common_shape",2,2,0.5,100,500,"MC-EWC-W (proposed)",0.068,500,500,0,0.0112584190719657
+"A","common_shape",2,2,0.5,100,500,"AS-H-known (benchmark)",0.076,500,500,0,0.0118510759005248
+"A","common_shape",2,2,0.5,100,500,"AS-H-EWC",0.852,500,500,0,0.0158805541465026
+"A","heterogeneous_shape",2,2,0,30,80,"MC-known (benchmark)",0.058,500,500,0,0.0104533248299285
+"A","heterogeneous_shape",2,2,0,30,80,"MC-Bartlett",0.236,500,500,0,0.0189896814085966
+"A","heterogeneous_shape",2,2,0,30,80,"MC-EWC",0.532,500,500,0,0.0223148381127894
+"A","heterogeneous_shape",2,2,0,30,80,"MC-EWC-W (proposed)",0.062,500,500,0,0.0107848041243223
+"A","heterogeneous_shape",2,2,0,30,80,"AS-H-known (benchmark)",0.102,500,500,0,0.0135348439222623
+"A","heterogeneous_shape",2,2,0,30,80,"AS-H-EWC",0.656,500,500,0,0.0212444816364156
+"A","heterogeneous_shape",2,2,0,50,200,"MC-known (benchmark)",0.06,500,500,0,0.0106207344378814
+"A","heterogeneous_shape",2,2,0,50,200,"MC-Bartlett",0.14,500,500,0,0.0155177317930167
+"A","heterogeneous_shape",2,2,0,50,200,"MC-EWC",0.284,500,500,0,0.0201665068864194
+"A","heterogeneous_shape",2,2,0,50,200,"MC-EWC-W (proposed)",0.06,500,500,0,0.0106207344378814
+"A","heterogeneous_shape",2,2,0,50,200,"AS-H-known (benchmark)",0.108,500,500,0,0.0138806339912844
+"A","heterogeneous_shape",2,2,0,50,200,"AS-H-EWC",0.392,500,500,0,0.0218328193323721
+"A","heterogeneous_shape",2,2,0,50,500,"MC-known (benchmark)",0.052,500,500,0,0.00992935043192655
+"A","heterogeneous_shape",2,2,0,50,500,"MC-Bartlett",0.106,500,500,0,0.0137669168661687
+"A","heterogeneous_shape",2,2,0,50,500,"MC-EWC",0.138,500,500,0,0.01542439626047
+"A","heterogeneous_shape",2,2,0,50,500,"MC-EWC-W (proposed)",0.056,500,500,0,0.0102824121683582
+"A","heterogeneous_shape",2,2,0,50,500,"AS-H-known (benchmark)",0.086,500,500,0,0.0125382614424808
+"A","heterogeneous_shape",2,2,0,50,500,"AS-H-EWC",0.228,500,500,0,0.0187625158227781
+"A","heterogeneous_shape",2,2,0,100,500,"MC-known (benchmark)",0.054,500,500,0,0.0101078187557949
+"A","heterogeneous_shape",2,2,0,100,500,"MC-Bartlett",0.106,500,500,0,0.0137669168661687
+"A","heterogeneous_shape",2,2,0,100,500,"MC-EWC",0.17,500,500,0,0.016798809481627
+"A","heterogeneous_shape",2,2,0,100,500,"MC-EWC-W (proposed)",0.05,500,500,0,0.00974679434480896
+"A","heterogeneous_shape",2,2,0,100,500,"AS-H-known (benchmark)",0.072,500,500,0,0.0115599307956406
+"A","heterogeneous_shape",2,2,0,100,500,"AS-H-EWC",0.238,500,500,0,0.0190449993436597
+"A","heterogeneous_shape",2,2,0.5,30,80,"MC-known (benchmark)",0.046,500,500,0,0.00936845771725528
+"A","heterogeneous_shape",2,2,0.5,30,80,"MC-Bartlett",0.888,500,500,0,0.014103616557465
+"A","heterogeneous_shape",2,2,0.5,30,80,"MC-EWC",0.948,500,500,0,0.00992935043192656
+"A","heterogeneous_shape",2,2,0.5,30,80,"MC-EWC-W (proposed)",0.09,500,500,0,0.0127984374046209
+"A","heterogeneous_shape",2,2,0.5,30,80,"AS-H-known (benchmark)",0.116,500,500,0,0.0143208938268531
+"A","heterogeneous_shape",2,2,0.5,30,80,"AS-H-EWC",0.978,500,500,0,0.00655987804764693
+"A","heterogeneous_shape",2,2,0.5,50,200,"MC-known (benchmark)",0.042,500,500,0,0.00897061870775924
+"A","heterogeneous_shape",2,2,0.5,50,200,"MC-Bartlett",0.782,500,500,0,0.0184648855940133
+"A","heterogeneous_shape",2,2,0.5,50,200,"MC-EWC",0.884,500,500,0,0.0143208938268531
+"A","heterogeneous_shape",2,2,0.5,50,200,"MC-EWC-W (proposed)",0.068,500,500,0,0.0112584190719657
+"A","heterogeneous_shape",2,2,0.5,50,200,"AS-H-known (benchmark)",0.08,500,500,0,0.0121326007104825
+"A","heterogeneous_shape",2,2,0.5,50,200,"AS-H-EWC",0.954,500,500,0,0.00936845771725528
+"A","heterogeneous_shape",2,2,0.5,50,500,"MC-known (benchmark)",0.072,500,500,0,0.0115599307956406
+"A","heterogeneous_shape",2,2,0.5,50,500,"MC-Bartlett",0.546,500,500,0,0.0222658482883541
+"A","heterogeneous_shape",2,2,0.5,50,500,"MC-EWC",0.576,500,500,0,0.022100859711785
+"A","heterogeneous_shape",2,2,0.5,50,500,"MC-EWC-W (proposed)",0.08,500,500,0,0.0121326007104825
+"A","heterogeneous_shape",2,2,0.5,50,500,"AS-H-known (benchmark)",0.13,500,500,0,0.0150399468084166
+"A","heterogeneous_shape",2,2,0.5,50,500,"AS-H-EWC",0.688,500,500,0,0.02071984555927
+"A","heterogeneous_shape",2,2,0.5,100,500,"MC-known (benchmark)",0.05,500,500,0,0.00974679434480896
+"A","heterogeneous_shape",2,2,0.5,100,500,"MC-Bartlett",0.814,500,500,0,0.0174013792556797
+"A","heterogeneous_shape",2,2,0.5,100,500,"MC-EWC",0.832,500,500,0,0.0167198086113448
+"A","heterogeneous_shape",2,2,0.5,100,500,"MC-EWC-W (proposed)",0.086,500,500,0,0.0125382614424808
+"A","heterogeneous_shape",2,2,0.5,100,500,"AS-H-known (benchmark)",0.088,500,500,0,0.0126693330526907
+"A","heterogeneous_shape",2,2,0.5,100,500,"AS-H-EWC",0.874,500,500,0,0.0148407546977908
+"B","common",2,2,0,30,80,"MC-EWC-W (proposed)",0.064,500,500,0,0.0109456840809517
+"B","common",2,2,0,30,80,"AS-P-known (benchmark)",0.124,500,500,0,0.0147393351274744
+"B","common",2,2,0,30,80,"AS-P-Bartlett (pooled)",0.202,500,500,0,0.0179552777756291
+"B","common",2,2,0,30,80,"AS-P-EWC (pooled)",0.152,500,500,0,0.0160559023415067
+"B","common",2,2,0,50,200,"MC-EWC-W (proposed)",0.048,500,500,0,0.00955991631762538
+"B","common",2,2,0,50,200,"AS-P-known (benchmark)",0.082,500,500,0,0.0122699633251286
+"B","common",2,2,0,50,200,"AS-P-Bartlett (pooled)",0.114,500,500,0,0.0142129518397833
+"B","common",2,2,0,50,200,"AS-P-EWC (pooled)",0.098,500,500,0,0.0132963152790538
+"B","common",2,2,0,50,500,"MC-EWC-W (proposed)",0.04,500,500,0,0.00876356092008266
+"B","common",2,2,0,50,500,"AS-P-known (benchmark)",0.076,500,500,0,0.0118510759005248
+"B","common",2,2,0,50,500,"AS-P-Bartlett (pooled)",0.088,500,500,0,0.0126693330526907
+"B","common",2,2,0,50,500,"AS-P-EWC (pooled)",0.086,500,500,0,0.0125382614424808
+"B","common",2,2,0,100,500,"MC-EWC-W (proposed)",0.042,500,500,0,0.00897061870775924
+"B","common",2,2,0,100,500,"AS-P-known (benchmark)",0.078,500,500,0,0.0119929979571415
+"B","common",2,2,0,100,500,"AS-P-Bartlett (pooled)",0.092,500,500,0,0.01292563344676
+"B","common",2,2,0,100,500,"AS-P-EWC (pooled)",0.076,500,500,0,0.0118510759005248
+"B","common",2,2,0.5,30,80,"MC-EWC-W (proposed)",0.092,500,500,0,0.01292563344676
+"B","common",2,2,0.5,30,80,"AS-P-known (benchmark)",0.11,500,500,0,0.0139928553197694
+"B","common",2,2,0.5,30,80,"AS-P-Bartlett (pooled)",0.808,500,500,0,0.0176145394489893
+"B","common",2,2,0.5,30,80,"AS-P-EWC (pooled)",0.222,500,500,0,0.0185858010319706
+"B","common",2,2,0.5,50,200,"MC-EWC-W (proposed)",0.068,500,500,0,0.0112584190719657
+"B","common",2,2,0.5,50,200,"AS-P-known (benchmark)",0.078,500,500,0,0.0119929979571415
+"B","common",2,2,0.5,50,200,"AS-P-Bartlett (pooled)",0.746,500,500,0,0.0194671004517879
+"B","common",2,2,0.5,50,200,"AS-P-EWC (pooled)",0.136,500,500,0,0.0153299706457645
+"B","common",2,2,0.5,50,500,"MC-EWC-W (proposed)",0.064,500,500,0,0.0109456840809517
+"B","common",2,2,0.5,50,500,"AS-P-known (benchmark)",0.088,500,500,0,0.0126693330526907
+"B","common",2,2,0.5,50,500,"AS-P-Bartlett (pooled)",0.584,500,500,0,0.022042867327097
+"B","common",2,2,0.5,50,500,"AS-P-EWC (pooled)",0.11,500,500,0,0.0139928553197694
+"B","common",2,2,0.5,100,500,"MC-EWC-W (proposed)",0.064,500,500,0,0.0109456840809517
+"B","common",2,2,0.5,100,500,"AS-P-known (benchmark)",0.07,500,500,0,0.0114105214604767
+"B","common",2,2,0.5,100,500,"AS-P-Bartlett (pooled)",0.766,500,500,0,0.0189337793374698
+"B","common",2,2,0.5,100,500,"AS-P-EWC (pooled)",0.102,500,500,0,0.0135348439222623
+"C","heterogeneous_shape",3,2,0.5,29,80,"MC-known (benchmark)",0.054,500,500,0,0.0101078187557949
+"C","heterogeneous_shape",3,2,0.5,29,80,"MC-Bartlett",0.956,500,500,0,0.00917213170424412
+"C","heterogeneous_shape",3,2,0.5,29,80,"MC-EWC",0.988,500,500,0,0.00486949689393063
+"C","heterogeneous_shape",3,2,0.5,29,80,"MC-EWC-W (proposed)",0.08,500,500,0,0.0121326007104825
+"C","heterogeneous_shape",3,2,0.8,29,80,"MC-known (benchmark)",0.058,500,500,0,0.0104533248299285
+"C","heterogeneous_shape",3,2,0.8,29,80,"MC-Bartlett",1,500,500,0,0
+"C","heterogeneous_shape",3,2,0.8,29,80,"MC-EWC",1,500,500,0,0
+"C","heterogeneous_shape",3,2,0.8,29,80,"MC-EWC-W (proposed)",0.352,500,500,0,0.0213586516428355
+"C","heterogeneous_shape",3,3,0.5,29,80,"MC-known (benchmark)",0.068,500,500,0,0.0112584190719657
+"C","heterogeneous_shape",3,3,0.5,29,80,"MC-Bartlett",0.988,500,500,0,0.00486949689393063
+"C","heterogeneous_shape",3,3,0.5,29,80,"MC-EWC",0.998,500,500,0,0.00199799899899875
+"C","heterogeneous_shape",3,3,0.5,29,80,"MC-EWC-W (proposed)",0.08,500,500,0,0.0121326007104825
+"C","heterogeneous_shape",3,3,0.8,29,80,"MC-known (benchmark)",0.034,500,500,0,0.00810481338464989
+"C","heterogeneous_shape",3,3,0.8,29,80,"MC-Bartlett",1,500,500,0,0
+"C","heterogeneous_shape",3,3,0.8,29,80,"MC-EWC",1,500,500,0,0
+"C","heterogeneous_shape",3,3,0.8,29,80,"MC-EWC-W (proposed)",0.406,500,500,0,0.0219619671250095
+"C","heterogeneous_shape",4,2,0,49,504,"MC-known (benchmark)",0.052,500,500,0,0.00992935043192655
+"C","heterogeneous_shape",4,2,0,49,504,"MC-Bartlett",0.136,500,500,0,0.0153299706457645
+"C","heterogeneous_shape",4,2,0,49,504,"MC-EWC",0.288,500,500,0,0.0202512221853398
+"C","heterogeneous_shape",4,2,0,49,504,"MC-EWC-W (proposed)",0.058,500,500,0,0.0104533248299285
+"C","heterogeneous_shape",4,2,0.2,49,504,"MC-known (benchmark)",0.044,500,500,0,0.00917213170424411
+"C","heterogeneous_shape",4,2,0.2,49,504,"MC-Bartlett",0.288,500,500,0,0.0202512221853398
+"C","heterogeneous_shape",4,2,0.2,49,504,"MC-EWC",0.732,500,500,0,0.0198078772209442
+"C","heterogeneous_shape",4,2,0.2,49,504,"MC-EWC-W (proposed)",0.068,500,500,0,0.0112584190719657
+"C","heterogeneous_shape",4,3,0,49,504,"MC-known (benchmark)",0.05,500,500,0,0.00974679434480896
+"C","heterogeneous_shape",4,3,0,49,504,"MC-Bartlett",0.16,500,500,0,0.0163951212255354
+"C","heterogeneous_shape",4,3,0,49,504,"MC-EWC",0.342,500,500,0,0.0212149004239945
+"C","heterogeneous_shape",4,3,0,49,504,"MC-EWC-W (proposed)",0.074,500,500,0,0.0117067501895274
+"C","heterogeneous_shape",4,3,0.2,49,504,"MC-known (benchmark)",0.052,500,500,0,0.00992935043192655
+"C","heterogeneous_shape",4,3,0.2,49,504,"MC-Bartlett",0.336,500,500,0,0.0211236360506424
+"C","heterogeneous_shape",4,3,0.2,49,504,"MC-EWC",0.746,500,500,0,0.0194671004517879
+"C","heterogeneous_shape",4,3,0.2,49,504,"MC-EWC-W (proposed)",0.074,500,500,0,0.0117067501895274

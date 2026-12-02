@@ -62,12 +62,19 @@ SEED_SUP <- APP_KMEANS_SEED
 SEED_PW <- APP_SPLIT_SEED
 SEED_NULL <- APP_MC_SEED
 
-# Block-diagonal HAC is the main specification. It allows coefficient-specific
-# heteroskedasticity and serial dependence within each industry. A full stacked
-# LRV sensitivity check can be switched on, but is more computationally costly.
-RUN_FULL_COVARIANCE_SENSITIVITY <- FALSE
-FULL_NULL_DRAWS <- min(APPLICATION_NULL_DRAWS, 1999L)
-FULL_NSTART <- APP_KMEANS_NSTART
+# Covariance matrices: EWC long-run covariance of each industry's influence
+# scores, K cosines by Sun's rule (R/feasible_covariance.R), the estimator used
+# in the simulations. The Monte Carlo test redraws the covariance matrices of
+# every reference sample from Wishart(Omega_hat_i, K)/K.
+# Cross-sectional dependence: the full-covariance version replaces the block-
+# diagonal estimate by the EWC estimate of the full 196 x 196 long-run
+# covariance matrix of the stacked scores (the multivariate analogue of a
+# Driscoll-Kraay estimator; fixed-n calibration of the Supplement), with
+# K_full >= 2 nq cosines and Wishart(Omega_hat, K_full)/K_full redraws.
+RUN_FULL_COVARIANCE_SENSITIVITY <- !tolower(Sys.getenv("SUPWALD_FF_FULL_COV", unset = "true")) %in% c("false", "0", "no", "off")
+FULL_G_GRID <- G_GRID
+FULL_NULL_DRAWS <- min(APPLICATION_NULL_DRAWS, 999L)
+FULL_NSTART <- 20L
 SELECTIVE_NSTART <- APP_KMEANS_NSTART
 
 LRV_BANDWIDTH_RULE <- function(Tobs) max(1L, floor(4 * (Tobs / 100)^(2 / 9)))
@@ -241,8 +248,27 @@ coef_idx <- 2:5
 coef_names <- colnames(X)[coef_idx]
 full_est <- app_common_regression_estimates(Y, X, coefficient_indices = coef_idx)
 Tobs <- full_est$T
-bandwidth <- LRV_BANDWIDTH_RULE(Tobs)
-Omega_blocks <- app_lrv_blocks_from_scores(full_est$scores, bandwidth = bandwidth)
+q_beta <- length(coef_idx)
+K_ewc <- fc_sun_K(fc_cross_section_average(full_est$scores), Tobs, Kmin = q_beta + 4L)
+Omega_blocks <- fc_ewc_blocks(full_est$scores, K_ewc)
+wishart_blocks <- function() lapply(Omega_blocks, fc_wishart, df = K_ewc)
+N_scores <- dim(full_est$scores)[1L]
+# For the full nq x nq matrix, K must exceed nq; E[(K Omega_hat)^-1] is
+# proportional to 1/(K - nq - 1), so K close to nq makes the inverse explode.
+# We use at least twice the dimension (capped at T - 1).
+K_full <- min(Tobs - 1L, max(fc_sun_K(fc_cross_section_average(full_est$scores), Tobs,
+                                      Kmin = q_beta + 4L), 2L * N_scores * q_beta))
+
+# Pesaran (2004) CD statistic of the regression residuals, documenting the
+# cross-sectional dependence that the four factors leave.
+pesaran_cd <- function(E) {
+  R <- stats::cor(t(E)); n <- nrow(E)
+  sqrt(2 * ncol(E) / (n * (n - 1))) * sum(R[upper.tri(R)])
+}
+cd_statistic <- pesaran_cd(full_est$residuals)
+mean_abs_residual_correlation <- {
+  R <- stats::cor(t(full_est$residuals)); mean(abs(R[upper.tri(R)]))
+}
 X_beta <- sqrt(Tobs) * full_est$selected
 
 # Akgun-Okui comparator: remove the industry-specific intercepts by demeaning
@@ -294,7 +320,8 @@ for (G in G_GRID) {
     seed_null = SEED_NULL + 100000L * G,
     iter_max = ITER_MAX,
     min_share = MIN_CLUSTER_SHARE,
-    keep_null = FALSE
+    keep_null = FALSE,
+    cov_draw_fun = wishart_blocks
   )
 
   asym <- app_asymptotic_supwald(
@@ -340,8 +367,8 @@ for (G in G_GRID) {
     min_share = MIN_CLUSTER_SHARE
   )
 
-  if (RUN_FULL_COVARIANCE_SENSITIVITY && G == G_REPORT) {
-    Omega_full <- app_lrv_full_from_scores(full_est$scores, bandwidth = bandwidth)
+  if (RUN_FULL_COVARIANCE_SENSITIVITY && G %in% FULL_G_GRID) {
+    if (!exists("Omega_full")) Omega_full <- fc_ewc_full(full_est$scores, K_full)
     mc_full <- app_mc_supwald_test(
       X = X_beta,
       G = G,
@@ -352,7 +379,8 @@ for (G in G_GRID) {
       seed_fit = SEED_SUP + 500000L + G,
       seed_null = SEED_NULL + 500000L + G,
       iter_max = ITER_MAX,
-      min_share = MIN_CLUSTER_SHARE
+      min_share = MIN_CLUSTER_SHARE,
+      cov_draw_fun = function() fc_wishart(Omega_full, K_full)
     )
   } else {
     mc_full <- list(statistic = NA_real_, p_value = NA_real_, cluster = NULL,
@@ -371,8 +399,11 @@ for (G in G_GRID) {
     ao_variance_method = APP_AO_VARIANCE_METHOD,
     ao_bandwidth = AO_BANDWIDTH_RULE(Tobs),
     coefficients_clustered = paste(coef_names, collapse = ", "),
-    covariance = "block-diagonal Bartlett LRV of influence scores",
-    bandwidth = bandwidth,
+    covariance = "block-diagonal EWC LRV of influence scores; Wishart MC reference",
+    ewc_K = K_ewc,
+    full_covariance_ewc_K = if (RUN_FULL_COVARIANCE_SENSITIVITY) K_full else NA_integer_,
+    pesaran_cd = cd_statistic,
+    mean_abs_residual_correlation = mean_abs_residual_correlation,
     asymptotic_statistic = asym$statistic,
     asymptotic_p_value = asym$p_value,
     asymptotic_kappa = asym$kappa,
@@ -445,6 +476,10 @@ sample_summary <- data.frame(
   R_observations = nrow(R_data),
   P_observations = nrow(P_data),
   G_grid = paste(G_GRID, collapse = ", "),
+  ewc_K = K_ewc,
+  full_covariance_ewc_K = K_full,
+  pesaran_cd = cd_statistic,
+  mean_abs_residual_correlation = mean_abs_residual_correlation,
   stringsAsFactors = FALSE
 )
 

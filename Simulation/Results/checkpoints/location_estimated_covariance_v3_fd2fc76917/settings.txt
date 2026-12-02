@@ -1,0 +1,1 @@
+reps=500;B=199;gp=10000;ns=10;parts=A,B,C;ashg=181;grid=361;gpo=100000;block=10;burn=100

@@ -2,16 +2,15 @@
 
 Oğuzhan Akgün, Université Bourgogne Europe.
 
-This folder reproduces every table and figure of the paper `Paper/main_sup_wald.tex`
-(main text, appendix and supplement). The results obtained with this code are
-included, so the paper compiles as it is.
+This folder reproduces every table and figure of the paper (main text, appendix
+and supplement).
 
 ## Contents
 
 | folder / file | content |
 | --- | --- |
-| `Paper/` | LaTeX sources of the paper and supplement, bibliography, `Tables/` (table rows read by the paper) and `Figures/` |
-| `R/` | shared code: configuration (`00_config.R`), sup-Wald statistics and asymptotic / Monte Carlo calibration (`asymptotic_tests.R`), data-generating processes, wrappers for the comparators, parallel and progress utilities |
+| `Paper/` | created by `make_paper_output.R` and `run_everything.R`: `Tables/` (table rows read by the paper) and `Figures/`. Place the LaTeX sources of the paper here to compile it |
+| `R/` | shared code: configuration (`00_config.R`), sup-Wald statistics and asymptotic / Monte Carlo calibration (`asymptotic_tests.R`), long-run covariance estimation shared by simulations and applications (`feasible_covariance.R`), data-generating processes, wrappers for the comparators, parallel and progress utilities |
 | `Critical Values/` | Table 1 (centering constants and pivotal critical values) |
 | `Simulation/` | Section 6: one script per experiment, `run_all.R`, `make_paper_output.R` (Tables 2-8, Figures 1-3), and `Results/` |
 | `Application/` | Section 7: vehicle manufacturers, Fama-French industries, OECD macroeconomic profiles; `Data/` (cached data) and `Results/` |

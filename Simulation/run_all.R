@@ -45,11 +45,14 @@ message("  location selective comparators = ", run_env$RUN_COMPARATOR_EXPERIMENT
 scripts <- c(
   "00_dgp_sanity_check.R",
   "01_location_baseline.R",
-  "02_location_robustness.R",
   "03_location_number_groups.R",
   "04_regression_static_grouped.R",
-  "09_location_rate_condition.R"
+  "09_location_rate_condition.R",
+  "11_location_estimated_covariance.R",
+  "12_location_q2_G3_pivotal.R"
 )
+# 02_location_robustness.R (known covariance arrays, pooled sample covariance)
+# is superseded by 11_location_estimated_covariance.R and no longer run.
 if (isTRUE(run_env$RUN_TARGETED_MC)) scripts <- c(scripts, "08_location_mc_finite_sample.R")
 if (isTRUE(run_env$RUN_SMALL_B_MC)) scripts <- c(scripts, "10_location_mc_small_B.R")
 if (isTRUE(run_env$RUN_COMPARATOR_EXPERIMENT)) scripts <- c(scripts, "07_location_comparators.R")

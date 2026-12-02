@@ -1,0 +1,1 @@
+N=60;T=100;d=0,2,3,4;reps=1000;nstart=10;apuy_ninit=10;apuy_iter=100;mc_draws=199;yun_he=TRUE;yh_iter=100;yun_he_engine=native_KmeansInference_v3_no_global_switch

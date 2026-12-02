@@ -350,12 +350,14 @@ if (is.null(dim(country_means))) country_means <- matrix(country_means, nrow = N
 rownames(country_means) <- countries
 colnames(country_means) <- variables
 
-# LRV of sqrt(T) times each country's three-dimensional sample mean.
-bandwidth <- LRV_BANDWIDTH_RULE(Tobs)
-cov_blocks <- lapply(seq_len(N), function(i) {
-  U <- t(Z[i, , , drop = FALSE][1L, , ])
-  app_bartlett_lrv(U, bandwidth = bandwidth)
-})
+# Long-run covariance of sqrt(T) times each country's three-dimensional sample
+# mean: EWC estimator with K cosines by Sun's rule (R/feasible_covariance.R),
+# the estimator used in the simulations. The Monte Carlo test redraws the
+# covariance matrices of every reference sample from Wishart(Omega_hat_i, K)/K.
+Z_nqT <- aperm(Z, c(1L, 3L, 2L))                         # N x q x T
+K_ewc <- fc_sun_K(fc_cross_section_average(Z_nqT), Tobs, Kmin = q + 4L)
+cov_blocks <- fc_ewc_blocks(Z_nqT, K_ewc)
+wishart_blocks <- function() lapply(cov_blocks, fc_wishart, df = K_ewc)
 X_mean <- sqrt(Tobs) * country_means
 
 # ------------------------------------------------------------------------------
@@ -402,7 +404,8 @@ for (G in G_GRID) {
     seed_null = SEED_NULL + 100000L * G,
     iter_max = ITER_MAX,
     min_share = MIN_CLUSTER_SHARE,
-    keep_null = FALSE
+    keep_null = FALSE,
+    cov_draw_fun = wishart_blocks
   )
 
   asym <- app_asymptotic_supwald(
@@ -462,7 +465,7 @@ for (G in G_GRID) {
     apuy_pcombine = APP_APUY_PCOMBINE,
     apuy_r = APP_APUY_R,
     variables = paste(variables, collapse = ", "),
-    hac_bandwidth = bandwidth,
+    ewc_K = K_ewc,
     asymptotic_statistic = asym$statistic,
     asymptotic_p_value = asym$p_value,
     asymptotic_kappa = asym$kappa,

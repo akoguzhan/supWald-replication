@@ -8,9 +8,10 @@
 #     the infeasible oracle;
 #   * do NOT run the Monte Carlo test here.
 #
-# The experiment works with the sufficient statistics X_i = sqrt(T) Ybar_i.
-# Under Gaussian errors these are exactly Gaussian for every T, so the exercise
-# isolates the cross-sectional first-order approximation and local-power scale.
+# The panel has T = 100 periods with i.i.d. N(0, I_2) errors. All reported
+# procedures estimate the common long-run covariance matrix by the pooled EWC
+# estimator (R/feasible_covariance.R) from the sample they use; AS-P with the
+# known covariance matrix is reported as a benchmark.
 # ==============================================================================
 
 if (!requireNamespace("here", quietly = TRUE)) install.packages("here", repos = "https://cloud.r-project.org")
@@ -21,6 +22,7 @@ source(sw_path("R", "progress_utils.R"))
 source(sw_path("R", "parallel_utils.R"))
 source(sw_path("R", "asymptotic_tests.R"))
 source(sw_path("R", "simulation_dgps_v2.R"))
+source(sw_path("R", "feasible_covariance.R"))
 
 sw_prepare_parallel(); sw_parallel_status()
 OUTPUT_DIR <- SIM_RESULTS_DIR
@@ -36,14 +38,16 @@ reference <- as_common_g2_reference()
 
 run_one <- function(N, d, rep) {
   loc <- sim_local_two_group_shift(N, d, q = Q, shares = c(0.5, 0.5), direction = c(1, 0))
-  dat <- sim_gaussian_split_whitened(
-    loc$mean_scaled_whitened,
-    seed = SEED_DATA + 100000L * N + 1000L * round(10 * d) + rep
-  )
-  as_test <- as_common_g2_test(dat$full, diag(Q), reference = reference)
+  set.seed(SEED_DATA + 100000L * N + 1000L * round(10 * d) + rep)
+  Y <- array(stats::rnorm(N * T_NOMINAL * Q), dim = c(N, T_NOMINAL, Q))
+  for (j in seq_len(Q)) Y[, , j] <- Y[, , j] + loc$mean_scaled_whitened[, j] / sqrt(T_NOMINAL)
+  dat <- fc_location_panel_summaries(Y)
+  as_test <- as_common_g2_test(dat$full, dat$Omega_full, reference = reference)
+  as_known <- as_common_g2_test(dat$full, diag(Q), reference = reference)
   naive_p <- if (is.finite(as_test$W)) stats::pchisq(as_test$W, df = Q * (G - 1L), lower.tail = FALSE) else NA_real_
-  split <- sim_split_known_identity_test(dat$training, dat$testing, G = G)
-  oracle <- sim_oracle_known_identity_test(dat$full, loc$group)
+  split <- sim_split_known_identity_test(dat$training %*% fc_inv_sqrt_sym(dat$Omega_training),
+                                         dat$testing %*% fc_inv_sqrt_sym(dat$Omega_testing), G = G)
+  oracle <- sim_oracle_known_identity_test(dat$full %*% fc_inv_sqrt_sym(dat$Omega_full), loc$group)
   acc_as <- if (!is.null(as_test$cluster)) best_binary_accuracy(as_test$cluster, loc$group) else NA_real_
   acc_split <- if (!is.null(split$cluster)) best_binary_accuracy(split$cluster, loc$group) else NA_real_
   data.frame(
@@ -53,6 +57,8 @@ run_one <- function(N, d, rep) {
     delta_original = d * N^(-1 / 4) * T_NOMINAL^(-1 / 2),
     replication = rep,
     p_as_p = as_test$p_value,
+    p_as_p_known = as_known$p_value,
+    K_ewc = dat$K_full,
     p_naive = naive_p,
     p_split = split$p_value,
     p_oracle = oracle$p_value,
@@ -79,6 +85,7 @@ summary <- summarize_pvalues(
   raw,
   c(
     "AS-P" = "p_as_p",
+    "AS-P (known covariance)" = "p_as_p_known",
     "Naive" = "p_naive",
     "Split" = "p_split",
     "Oracle" = "p_oracle"
