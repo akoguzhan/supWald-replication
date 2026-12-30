@@ -1,14 +1,14 @@
 # ==============================================================================
-# Table 1 of the paper: centering constants and critical values of the pivotal
+# Table S.1 of the supplement: centering constants and critical values of the pivotal
 # test for (q,G) in {(1,2),(1,3),(1,4),(2,2),(2,3),(3,2)}.
 #
 # Run from the project root:
 #   Rscript "Critical Values/table1_pivotal_critical_values.R"
 #
-# Settings follow the notes of Table 1:
+# Settings follow the notes of Table S.1:
 #   q = 1        : exact. c = z_{1-alpha} * sd(phi_{c*}(xi)), c* the Lloyd-Max
-#                  quantizer of N(0,1) (Proposition 3(ii)); no simulation.
-#   G = 2, q = 2 : maximum of the Gaussian process with covariance (3.4) over
+#                  quantizer of N(0,1) (Proposition 4(ii)); no simulation.
+#   G = 2, q = 2 : maximum of the Gaussian process with covariance (23) over
 #                  720 equally spaced directions of the half circle,
 #                  10^6 draws.
 #   G = 2, q = 3 : 3,000 directions of the sphere (coordinate axes first,
@@ -49,7 +49,7 @@ gp_quantiles <- function(K, n, seed) {
 g2_kernel_from_directions <- function(U) {
   rho <- tcrossprod(U)
   rho[] <- pmax(-1, pmin(1, rho))
-  K <- 16 / pi^2 * (sqrt(1 - rho^2) + rho * asin(rho) - 1)   # eq. (3.4)
+  K <- 16 / pi^2 * (sqrt(1 - rho^2) + rho * asin(rho) - 1)   # eq. (23)
   (K + t(K)) / 2
 }
 

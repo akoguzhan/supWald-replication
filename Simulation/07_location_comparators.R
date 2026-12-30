@@ -12,9 +12,11 @@
 #   * oracle
 #
 # Covariance: AS-P, MC, naive, split-sample and oracle estimate the common
-# long-run covariance matrix by the pooled EWC estimator from the sample they
-# use (R/feasible_covariance.R); MC uses the pooled Wishart reference, which is
-# exact for these errors. AS-P and MC with the known covariance matrix are
+# covariance matrix by the pooled sample covariance matrix (independence over
+# time imposed, df = N (T - 1)) from the sample they use
+# (R/feasible_covariance.R); MC uses the pooled Wishart reference with df
+# degrees of freedom, which is exact for these errors. AS-P uses the
+# Edgeworth-corrected critical value (R/edgeworth.R). AS-P and MC with the known covariance matrix are
 # reported as benchmarks. Yun-He requires a known variance by construction and
 # uses sigma^2 = 1; SCI-PK estimates its covariance by its own EWC estimator.
 #
@@ -35,6 +37,7 @@ source(sw_path("R", "feasible_covariance.R"))
 source(sw_path("R", "selective_apuy.R"))
 source(sw_path("R", "selective_yun_he.R"))
 source(sw_path("R", "comparator_simulation_helpers.R"))
+source(sw_path("R", "edgeworth.R"))
 ensure_cran_packages(c("openxlsx", "ggplot2", "dplyr", "tidyr"))
 
 # These two methods are intentionally enabled only in this focused experiment.
@@ -99,6 +102,8 @@ COMP_MC_DRAWS <- COMPARISON_MC_DRAWS
 G <- 2L
 Q <- 2L
 reference <- as_common_g2_reference()
+invisible(ew_b(Q, G))
+ew_p <- function(tst) if (is.finite(tst$statistic)) ew_pvalue_draws(tst$statistic, N, Q, G, reference$draws) else NA_real_
 
 if (N %% 2L != 0L) stop("SUPWALD_LOCATION_COMP_N must be even.")
 if (Tobs < 8L) stop("SUPWALD_LOCATION_COMP_T is too small.")
@@ -107,8 +112,8 @@ if (COMP_REPS < 1L) stop("SUPWALD_LOCATION_COMP_REPS must be positive.")
 run_one <- function(d, rep) {
   seed_data <- SEED_DATA + 71000000L + 10000L * round(10 * d) + rep
   dgp <- comp_make_location_panel_q2(N, Tobs, d, seed = seed_data)
-  # Feasible procedures use the pooled EWC estimate of the long-run covariance
-  # matrix (R/feasible_covariance.R), computed from the panel used by the test:
+  # Feasible procedures use the pooled sample covariance matrix
+  # (R/feasible_covariance.R), computed from the panel used by the test:
   # the full sample, or the clustering and testing halves of sample splitting.
   Z <- fc_location_panel_summaries(dgp$Y)
 
@@ -120,9 +125,9 @@ run_one <- function(d, rep) {
     stats::pchisq(as_test$W, df = Q * (G - 1L), lower.tail = FALSE)
   } else NA_real_
   # MC test with the pooled Wishart reference (exact for these errors):
-  # Z ~ N(0, I), S ~ Wishart(I, N K)/(N K), same routine and kmeans seed.
+  # Z ~ N(0, I), S ~ Wishart(I, df)/df, df = N (T - 1), same routine and kmeans seed.
   mc_ref <- fc_pooled_wishart_reference(
-    N = N, q = Q, G = G, B = COMP_MC_DRAWS, df = N * Z$K_full, nstart = COMP_KMEANS_NSTART,
+    N = N, q = Q, G = G, B = COMP_MC_DRAWS, df = Z$df_full, nstart = COMP_KMEANS_NSTART,
     kmeans_seed = SEED_SUP + rep,
     draw_seed = SEED_NULL + 73000000L + 2000000L * round(d) + 1000L * rep
   )
@@ -178,11 +183,12 @@ run_one <- function(d, rep) {
     d = d,
     delta_original = dgp$delta,
     replication = rep,
-    p_as_p = as_test$p_value,
+    p_as_p = ew_p(as_test),
+    p_as_p_first = as_test$p_value,
     p_mc = mc_p,
-    p_as_p_known = as_known$p_value,
+    p_as_p_known = ew_p(as_known),
     p_mc_known = mc_known,
-    K_ewc = Z$K_full,
+    df_cov = Z$df_full,
     p_naive = naive_p,
     p_split = split$p_value,
     p_apuy = apuy$p_value,
@@ -203,7 +209,7 @@ run_one <- function(d, rep) {
 
 cells <- as.list(D_GRID)
 checkpoint_dir <- sw_checkpoint_dir(
-  "location_selective_comparators_ewc",
+  "location_selective_comparators_iid_v2",
   settings = list(N = N, T = Tobs, d = D_GRID, reps = COMP_REPS,
                   nstart = COMP_KMEANS_NSTART, apuy_ninit = APUY_FOCUSED_NINIT,
                   apuy_iter = APUY_FOCUSED_ITER_MAX, mc_draws = COMP_MC_DRAWS,
@@ -220,6 +226,7 @@ raw <- do.call(rbind, cell_results)
 
 pmap <- c(
   "AS-P" = "p_as_p",
+  "AS-P (first order)" = "p_as_p_first",
   "MC" = "p_mc",
   "AS-P (known covariance)" = "p_as_p_known",
   "MC (known covariance)" = "p_mc_known",

@@ -29,8 +29,13 @@ for (d in c(DATA_DIR, SIM_RESULTS_DIR, APP_RESULTS_DIR)) {
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
 }
 
-# "quick" is a smoke test. "paper" is the intended final configuration.
+# "quick" is a smoke test. "pilot" is a short run (about a tenth of the paper
+# replications, B = 99) to check the procedures before the full run. "paper"
+# is the intended final configuration.
 MODE <- Sys.getenv("SUPWALD_MODE", unset = "paper")
+if (!MODE %in% c("paper", "pilot", "quick")) stop("SUPWALD_MODE must be 'paper', 'pilot' or 'quick'.")
+# Value of a setting by mode.
+sw_by_mode <- function(paper, pilot, quick) switch(MODE, paper = paper, pilot = pilot, quick = quick)
 
 # Multistart count for the sup-Wald and split-sample Kmeans searches.
 KMEANS_NSTART <- as.integer(Sys.getenv("SUPWALD_KMEANS_NSTART", unset = "100"))
@@ -53,7 +58,7 @@ if (MODE == "quick") {
   NULL_DRAWS_SPHERICAL <- 999L
   NULL_DRAWS_GAUSSIAN <- 199L
   APPLICATION_NULL_DRAWS <- 999L
-} else if (MODE == "paper") {
+} else if (MODE %in% c("paper", "pilot")) {
   MC_REPS <- 1000L
   # Both sup-Wald reference laws are calibrated from known population
   # variance/covariance matrices and cached once per simulation model/design,
@@ -62,10 +67,8 @@ if (MODE == "quick") {
   NULL_DRAWS_GAUSSIAN <- 9999L
   # Empirical applications report p-values, so use a finer rank grid.
   APPLICATION_NULL_DRAWS <- as.integer(Sys.getenv(
-    "SUPWALD_APP_NULL_DRAWS", unset = "9999"
+    "SUPWALD_APP_NULL_DRAWS", unset = if (MODE == "pilot") "999" else "9999"
   ))
-} else {
-  stop("MODE must be 'quick' or 'paper'.")
 }
 
 # Environment overrides for long runs without editing any script.
@@ -121,6 +124,21 @@ if (MODE == "quick") {
   TARGET_MC_NULL_DRAWS <- 199L
   TARGET_MC_CALIBRATION_BATCHES <- 5L
   TARGET_MC_NSTART <- 10L
+} else if (MODE == "pilot") {
+  AS_MAIN_REPS <- 300L
+  AS_POWER_REPS <- 100L
+  AS_ROBUST_REPS <- 200L
+  AS_RATE_REPS <- 300L
+  AS_GENERAL_G_REPS <- 300L
+  AS_REGRESSION_REPS <- 200L
+  COMPARATOR_REPS <- 200L
+  AS_GP_DRAWS <- 100000L
+  AS_ANGLE_GRID <- 361L
+  AS_KMEANS_NSTART <- 50L
+  TARGET_MC_OUTER_REPS <- 300L
+  TARGET_MC_NULL_DRAWS <- 199L
+  TARGET_MC_CALIBRATION_BATCHES <- 1L
+  TARGET_MC_NSTART <- 10L
 } else {
   AS_MAIN_REPS <- 1000L
   AS_POWER_REPS <- 1000L
@@ -143,11 +161,11 @@ if (MODE == "quick") {
 # iterations, and that the MC test uses B = 199 fresh Gaussian draws per
 # replication.
 COMPARISON_KMEANS_NSTART <- as.integer(Sys.getenv("SUPWALD_COMPARISON_NSTART", unset = "10"))
-COMPARISON_MC_DRAWS <- as.integer(Sys.getenv("SUPWALD_COMPARISON_MC_DRAWS", unset = if (MODE == "quick") "99" else "199"))
+COMPARISON_MC_DRAWS <- as.integer(Sys.getenv("SUPWALD_COMPARISON_MC_DRAWS", unset = sw_by_mode("199", "99", "99")))
 
 # Small-B Monte Carlo validity experiment (Simulation/10_location_mc_small_B.R).
-SMALL_B_REPS <- as.integer(Sys.getenv("SUPWALD_SMALL_B_REPS", unset = if (MODE == "quick") "200" else "5000"))
-SMALL_B_POWER_REPS <- as.integer(Sys.getenv("SUPWALD_SMALL_B_POWER_REPS", unset = if (MODE == "quick") "200" else "2000"))
+SMALL_B_REPS <- as.integer(Sys.getenv("SUPWALD_SMALL_B_REPS", unset = sw_by_mode("5000", "1000", "200")))
+SMALL_B_POWER_REPS <- as.integer(Sys.getenv("SUPWALD_SMALL_B_POWER_REPS", unset = sw_by_mode("2000", "500", "200")))
 SMALL_B_GRID <- c(19L, 29L, 39L, 99L)
 SEED_SMALL_B <- 616161L
 

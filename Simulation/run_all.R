@@ -5,10 +5,18 @@
 # 04_regression_static_grouped.R. The focused location comparison (07) runs by
 # default; set SUPWALD_RUN_COMPARATORS=false to skip it. Comparators whose
 # source code is unavailable are reported as NA rather than stopping the run.
+#
+# Modes (environment variable SUPWALD_MODE):
+#   pilot  reduced replications and reference draws, to check the design;
+#   paper  the full run reported in the paper (default);
+#   quick  a few replications, for testing the code only.
+# The Edgeworth constants (Critical Values/edgeworth_constants.R) are computed
+# first if Critical Values/Results/edgeworth_constants.csv does not exist or was
+# computed in another mode; the asymptotic tests of every script use them.
 # ==============================================================================
 
 RUN_MODE <- Sys.getenv("SUPWALD_MODE", unset = "paper")
-if (!RUN_MODE %in% c("paper", "quick")) stop("SUPWALD_MODE must be 'paper' or 'quick'.")
+if (!RUN_MODE %in% c("paper", "pilot", "quick")) stop("SUPWALD_MODE must be 'paper', 'pilot' or 'quick'.")
 Sys.setenv(SUPWALD_MODE = RUN_MODE)
 
 if (!requireNamespace("here", quietly = TRUE)) install.packages("here", repos = "https://cloud.r-project.org")
@@ -48,14 +56,24 @@ scripts <- c(
   "03_location_number_groups.R",
   "04_regression_static_grouped.R",
   "09_location_rate_condition.R",
-  "11_location_estimated_covariance.R",
+  "13_location_eb_ar1.R",
   "12_location_q2_G3_pivotal.R"
 )
 # 02_location_robustness.R (known covariance arrays, pooled sample covariance)
-# is superseded by 11_location_estimated_covariance.R and no longer run.
+# and 11_location_estimated_covariance.R (EWC) are superseded by
+# 13_location_eb_ar1.R and no longer run.
 if (isTRUE(run_env$RUN_TARGETED_MC)) scripts <- c(scripts, "08_location_mc_finite_sample.R")
 if (isTRUE(run_env$RUN_SMALL_B_MC)) scripts <- c(scripts, "10_location_mc_small_B.R")
 if (isTRUE(run_env$RUN_COMPARATOR_EXPERIMENT)) scripts <- c(scripts, "07_location_comparators.R")
+
+ew_file <- file.path(PROJECT_ROOT, "Critical Values", "Results", "edgeworth_constants.csv")
+ew_mode <- if (file.exists(ew_file)) utils::read.csv(ew_file, stringsAsFactors = FALSE)$mode[1L] else NA_character_
+if (!isTRUE(ew_mode == RUN_MODE)) {   # missing, or computed in another mode
+  message("\n============================================================")
+  message("Computing the Edgeworth constants (Critical Values/edgeworth_constants.R)")
+  message("============================================================")
+  sys.source(file.path(PROJECT_ROOT, "Critical Values", "edgeworth_constants.R"), envir = new.env(parent = globalenv()))
+}
 
 for (s in scripts) {
   message("\n============================================================")

@@ -62,10 +62,11 @@ SEED_SUP <- APP_KMEANS_SEED
 SEED_PW <- APP_SPLIT_SEED
 SEED_NULL <- APP_MC_SEED
 
-# Covariance matrices: EWC long-run covariance of each industry's influence
-# scores, K cosines by Sun's rule (R/feasible_covariance.R), the estimator used
-# in the simulations. The Monte Carlo test redraws the covariance matrices of
-# every reference sample from Wishart(Omega_hat_i, K)/K.
+# Covariance matrices: empirical-Bayes AR(1) long-run covariance of each
+# industry's influence scores (R/feasible_covariance.R), the estimator reported
+# in the simulations. The Monte Carlo test uses the parametric AR(1) reference:
+# every reference panel of scores is simulated from the fitted AR(1) model and
+# its covariances are re-estimated by the same EB-AR(1) estimator.
 # Cross-sectional dependence: the full-covariance version replaces the block-
 # diagonal estimate by the EWC estimate of the full 196 x 196 long-run
 # covariance matrix of the stacked scores (the multivariate analogue of a
@@ -249,9 +250,10 @@ coef_names <- colnames(X)[coef_idx]
 full_est <- app_common_regression_estimates(Y, X, coefficient_indices = coef_idx)
 Tobs <- full_est$T
 q_beta <- length(coef_idx)
-K_ewc <- fc_sun_K(fc_cross_section_average(full_est$scores), Tobs, Kmin = q_beta + 4L)
-Omega_blocks <- fc_ewc_blocks(full_est$scores, K_ewc)
-wishart_blocks <- function() lapply(Omega_blocks, fc_wishart, df = K_ewc)
+eb_fit <- fc_eb_ar1(full_est$scores)
+Omega_blocks <- fc_array_to_blocks(eb_fit$V)
+eb_Lu <- fc_chol_flat(eb_fit$Sigma_u)
+ar1_reference <- function() fc_ar1_reference_draw(eb_fit, Tobs, Lu = eb_Lu)
 N_scores <- dim(full_est$scores)[1L]
 # For the full nq x nq matrix, K must exceed nq; E[(K Omega_hat)^-1] is
 # proportional to 1/(K - nq - 1), so K close to nq makes the inverse explode.
@@ -321,7 +323,7 @@ for (G in G_GRID) {
     iter_max = ITER_MAX,
     min_share = MIN_CLUSTER_SHARE,
     keep_null = FALSE,
-    cov_draw_fun = wishart_blocks
+    ref_draw_fun = ar1_reference
   )
 
   asym <- app_asymptotic_supwald(
@@ -399,8 +401,10 @@ for (G in G_GRID) {
     ao_variance_method = APP_AO_VARIANCE_METHOD,
     ao_bandwidth = AO_BANDWIDTH_RULE(Tobs),
     coefficients_clustered = paste(coef_names, collapse = ", "),
-    covariance = "block-diagonal EWC LRV of influence scores; Wishart MC reference",
-    ewc_K = K_ewc,
+    covariance = "block-diagonal EB-AR(1) LRV of influence scores; parametric AR(1) MC reference",
+    eb_rho_mean = mean(eb_fit$rho),
+    eb_rho_min = min(eb_fit$rho),
+    eb_rho_max = max(eb_fit$rho),
     full_covariance_ewc_K = if (RUN_FULL_COVARIANCE_SENSITIVITY) K_full else NA_integer_,
     pesaran_cd = cd_statistic,
     mean_abs_residual_correlation = mean_abs_residual_correlation,
@@ -476,7 +480,7 @@ sample_summary <- data.frame(
   R_observations = nrow(R_data),
   P_observations = nrow(P_data),
   G_grid = paste(G_GRID, collapse = ", "),
-  ewc_K = K_ewc,
+  eb_rho_mean = mean(eb_fit$rho),
   full_covariance_ewc_K = K_full,
   pesaran_cd = cd_statistic,
   mean_abs_residual_correlation = mean_abs_residual_correlation,
@@ -544,25 +548,27 @@ assign_report <- assignments %>% filter(G == G_REPORT) %>%
 pca <- stats::prcomp(full_est$selected, center = TRUE, scale. = TRUE)
 pca_df <- data.frame(
   industry = industry_cols,
-  group = factor(assign_report$mc_group),
+  # Group 1 is the larger group, as in the tables of the paper.
+  group = factor(match(assign_report$mc_group, names(sort(-table(assign_report$mc_group))))),
   PC1 = pca$x[, 1L],
   PC2 = pca$x[, 2L],
   stringsAsFactors = FALSE
 )
-p_pca <- ggplot(pca_df, aes(PC1, PC2, color = group)) +
-  geom_point(size = 2.2) +
+p_pca <- ggplot(pca_df, aes(PC1, PC2, color = group, shape = group)) +
+  geom_point(size = 2) +
   labs(x = "First principal component", y = "Second principal component",
-       color = "Weighted Kmeans group") +
-  theme_bw(base_size = 11) +
+       color = "Weighted Kmeans group", shape = "Weighted Kmeans group") +
+  theme_bw(base_size = 10) +
   theme(legend.position = "bottom")
 if (requireNamespace("ggrepel", quietly = TRUE)) {
   p_pca <- p_pca + ggrepel::geom_text_repel(
-    aes(label = industry), size = 2.4, show.legend = FALSE,
+    aes(label = industry), size = 2.8, show.legend = FALSE,
     min.segment.length = 0, max.overlaps = Inf
   )
 }
+# Printed width, fonts embedded.
 ggsave(file.path(results_dir, "ff_industry_beta_pca.pdf"), p_pca,
-       width = 8.0, height = 5.8)
+       width = 6, height = 4.8, device = grDevices::cairo_pdf)
 
 message("Fama-French industry application complete.")
 message("Results written to: ", results_dir)

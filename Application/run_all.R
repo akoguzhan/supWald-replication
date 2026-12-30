@@ -17,7 +17,7 @@ if (!dir.exists(file.path(PROJECT_ROOT, "Application"))) {
 Sys.setenv(SUPWALD_PROJECT_ROOT = PROJECT_ROOT)
 
 RUN_MODE <- Sys.getenv("SUPWALD_MODE", unset = "paper")
-if (!RUN_MODE %in% c("paper", "quick")) stop("SUPWALD_MODE must be 'paper' or 'quick'.")
+if (!RUN_MODE %in% c("paper", "pilot", "quick")) stop("SUPWALD_MODE must be 'paper', 'pilot' or 'quick'.")
 Sys.setenv(SUPWALD_MODE = RUN_MODE)
 
 scripts <- c(

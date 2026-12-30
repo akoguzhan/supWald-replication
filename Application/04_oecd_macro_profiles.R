@@ -351,13 +351,18 @@ rownames(country_means) <- countries
 colnames(country_means) <- variables
 
 # Long-run covariance of sqrt(T) times each country's three-dimensional sample
-# mean: EWC estimator with K cosines by Sun's rule (R/feasible_covariance.R),
-# the estimator used in the simulations. The Monte Carlo test redraws the
-# covariance matrices of every reference sample from Wishart(Omega_hat_i, K)/K.
+# mean: empirical-Bayes AR(1) estimator (R/feasible_covariance.R), the estimator
+# reported in the simulations. Each country's deviations from its own means
+# follow a VAR(1) with a common scalar coefficient rho_i, estimated by OLS,
+# bias-corrected and shrunk towards the cross-country mean. The Monte Carlo test
+# uses the parametric AR(1) reference: every reference panel is simulated from
+# the fitted AR(1) model and its covariances are re-estimated by the same
+# EB-AR(1) estimator.
 Z_nqT <- aperm(Z, c(1L, 3L, 2L))                         # N x q x T
-K_ewc <- fc_sun_K(fc_cross_section_average(Z_nqT), Tobs, Kmin = q + 4L)
-cov_blocks <- fc_ewc_blocks(Z_nqT, K_ewc)
-wishart_blocks <- function() lapply(cov_blocks, fc_wishart, df = K_ewc)
+eb_fit <- fc_eb_ar1(Z_nqT)
+cov_blocks <- fc_array_to_blocks(eb_fit$V)
+eb_Lu <- fc_chol_flat(eb_fit$Sigma_u)
+ar1_reference <- function() fc_ar1_reference_draw(eb_fit, Tobs, Lu = eb_Lu)
 X_mean <- sqrt(Tobs) * country_means
 
 # ------------------------------------------------------------------------------
@@ -405,7 +410,7 @@ for (G in G_GRID) {
     iter_max = ITER_MAX,
     min_share = MIN_CLUSTER_SHARE,
     keep_null = FALSE,
-    cov_draw_fun = wishart_blocks
+    ref_draw_fun = ar1_reference
   )
 
   asym <- app_asymptotic_supwald(
@@ -465,7 +470,10 @@ for (G in G_GRID) {
     apuy_pcombine = APP_APUY_PCOMBINE,
     apuy_r = APP_APUY_R,
     variables = paste(variables, collapse = ", "),
-    ewc_K = K_ewc,
+    covariance = "EB-AR(1) long-run covariance; parametric AR(1) MC reference",
+    eb_rho_mean = mean(eb_fit$rho),
+    eb_rho_min = min(eb_fit$rho),
+    eb_rho_max = max(eb_fit$rho),
     asymptotic_statistic = asym$statistic,
     asymptotic_p_value = asym$p_value,
     asymptotic_kappa = asym$kappa,
@@ -641,14 +649,15 @@ pca_df <- data.frame(
   stringsAsFactors = FALSE
 )
 
-p_pca <- ggplot(pca_df, aes(PC1, PC2, color = group)) +
-  geom_point(size = 2.5) +
+p_pca <- ggplot(pca_df, aes(PC1, PC2, color = group, shape = group)) +
+  geom_point(size = 2) +
   labs(
     x = "First principal component",
     y = "Second principal component",
-    color = "Weighted Kmeans group"
+    color = "Weighted Kmeans group",
+    shape = "Weighted Kmeans group"
   ) +
-  theme_bw(base_size = 11) +
+  theme_bw(base_size = 10) +
   theme(legend.position = "bottom")
 
 if (requireNamespace("ggrepel", quietly = TRUE)) {
@@ -664,8 +673,9 @@ if (requireNamespace("ggrepel", quietly = TRUE)) {
 ggsave(
   file.path(results_dir, "oecd_macro_pca.pdf"),
   p_pca,
-  width = 7.5,
-  height = 5.4
+  width = 6,
+  height = 4.4,
+  device = grDevices::cairo_pdf   # printed width, fonts embedded
 )
 
 centers_report <- centers %>% filter(G == G_REPORT)

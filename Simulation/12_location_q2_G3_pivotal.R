@@ -1,28 +1,26 @@
 # ==============================================================================
 # Pivotal test for (q, G) = (2, 3) under the Gaussian null, estimated covariance.
 #
-# Purpose: check the (2, 3) entries of Table 1, which rest on the numerical
+# Purpose: check the (2, 3) entries of Table S.1, which rest on the numerical
 # characterization of the optimal three-point quantizer of N(0, I_2) as the
 # centered equilateral triangle with circumradius 3 sqrt(3) / (2 sqrt(2 pi)),
 # and extend the size evidence beyond G = 2 for q >= 2.
 #
 # Design: eps_it ~ N(0, Sigma0) i.i.d. over i and t, Sigma0 = [1 0.5; 0.5 1],
 # T = SUPWALD_G3_T periods, X_i = sqrt(T) mean_t(eps_it), n in {30, 60, 120, 240},
-# Kmeans with G = 3. The covariance matrix is estimated by the pooled EWC
-# estimator: unit-level EWC estimates with K cosines (Sun's rule on the
-# cross-sectional average, K >= q + 4) averaged over units, so that
-# nK Omega_hat ~ Wishart(Sigma0, nK) independently of X under these errors.
+# Kmeans with G = 3. The covariance matrix is estimated by the pooled sample
+# covariance matrix (independence over time imposed), so that
+# df Omega_hat ~ Wishart(Sigma0, df), df = n (T - 1), independently of X.
 # The statistic is W_n computed with weights Omega_hat^-1 (Kmeans on the
 # whitened averages).
 # Procedures:
 #   AS-P-known   benchmark: weights Sigma0^-1
-#   AS-P-EWC     S_n = sqrt(n) (W_n / n - kappa_{2,3}), kappa_{2,3} = 27 / (8 pi),
-#                p-values from the supremum of the Gaussian process over the
-#                rotations of the triangle (same construction as Table 1:
-#                240 rotations of [0, 2 pi / 3), covariance in closed form up
-#                to a one-dimensional integral).
-#   MC-EWC-W     B reference samples per replication: Z^(b) ~ N(0, I_2) and
-#                nK S_b ~ Wishart(I_2, nK); Z^(b) is whitened by S_b and
+#   AS-P         S_n = sqrt(n) (W_n / n - kappa_{2,3}), kappa_{2,3} = 27 / (8 pi),
+#                critical values from the supremum of the Gaussian process over
+#                the rotations of the triangle (as Table S.1), Edgeworth-corrected
+#                (R/edgeworth.R); the first-order version is reported too.
+#   MC           B reference samples per replication: Z^(b) ~ N(0, I_2) and
+#                df S_b ~ Wishart(I_2, df); Z^(b) is whitened by S_b and
 #                clustered by the same routine (same starts, iteration cap and
 #                seed). Exact under these errors, because Kmeans in the
 #                estimated Mahalanobis metric is affine invariant.
@@ -50,28 +48,29 @@ source(sw_path("R", "progress_utils.R"))
 source(sw_path("R", "parallel_utils.R"))
 source(sw_path("R", "asymptotic_tests.R"))
 source(sw_path("R", "feasible_covariance.R"))
+source(sw_path("R", "edgeworth.R"))
 
 sw_prepare_parallel(); sw_parallel_status()
 OUTPUT_DIR <- SIM_RESULTS_DIR
 dir.create(OUTPUT_DIR, recursive = TRUE, showWarnings = FALSE)
 
-env_int <- function(name, paper, quick) {
-  as.integer(Sys.getenv(name, unset = as.character(if (MODE == "quick") quick else paper)))
+env_int <- function(name, paper, pilot, quick) {
+  as.integer(Sys.getenv(name, unset = as.character(sw_by_mode(paper, pilot, quick))))
 }
-G3_REPS <- env_int("SUPWALD_G3_REPS", 2000L, 200L)
-G3_B <- env_int("SUPWALD_G3_MC_DRAWS", 199L, 39L)
-G3_GP_DRAWS <- env_int("SUPWALD_G3_GP_DRAWS", 400000L, 20000L)
-G3_NSTART <- env_int("SUPWALD_G3_NSTART", 50L, 20L)
-G3_CHECK_NSTART <- env_int("SUPWALD_G3_CHECK_NSTART", 200L, 100L)
-G3_T <- env_int("SUPWALD_G3_T", 100L, 100L)
+G3_REPS <- env_int("SUPWALD_G3_REPS", 2000L, 300L, 200L)
+G3_B <- env_int("SUPWALD_G3_MC_DRAWS", 199L, 99L, 39L)
+G3_GP_DRAWS <- env_int("SUPWALD_G3_GP_DRAWS", 400000L, 400000L, 20000L)
+G3_NSTART <- env_int("SUPWALD_G3_NSTART", 50L, 50L, 20L)
+G3_CHECK_NSTART <- env_int("SUPWALD_G3_CHECK_NSTART", 200L, 100L, 100L)
+G3_T <- env_int("SUPWALD_G3_T", 100L, 100L, 100L)
 SIGMA0 <- matrix(c(1, 0.5, 0.5, 1), 2L, 2L)
 L0 <- t(chol(SIGMA0))
 
 inv_sqrt_sym <- fc_inv_sqrt_sym
 sun_K <- function(Xbar, Tobs, Kmin) fc_sun_K(Xbar, Tobs, Kmin = Kmin)        # R/feasible_covariance.R
-pooled_ewc <- function(E, K) {                              # E: list of T x q unit series
+pooled_cov <- function(E) {                                 # E: list of T x q unit series
   A <- aperm(simplify2array(E), c(3L, 2L, 1L))              # n x q x T
-  Reduce(`+`, fc_ewc_blocks(A, K)) / length(E)
+  Reduce(`+`, fc_sample_cov_blocks(A)) / length(E)
 }
 kmeans_W <- function(Z, nstart, seed) {
   fit <- run_multistart_kmeans(Z, 3L, nstart = nstart, seed = seed, iter_max = ITER_MAX)
@@ -82,19 +81,13 @@ BLOCK <- 50L
 SEED_G3 <- 838383L
 stopifnot(G3_REPS >= 1L, G3_REPS <= 99999L, G3_B == 0L || (G3_B >= 19L && G3_B <= 999L))
 
-# ---- Reference law of the pivotal limit (as in Table 1) ----------------------
-Erho <- sqrt(pi / 2); Em <- 3 * sqrt(3) / (2 * pi)
-radius <- Erho * Em
-kappa_23 <- radius^2                                  # = 27 / (8 pi)
+# ---- Reference law of the pivotal limit (as in Table S.1) --------------------
+REF23 <- as_common_q2g3_reference(gp_draws = G3_GP_DRAWS)
+kappa_23 <- REF23$kappa                               # = 27 / (8 pi)
+radius <- REF23$radius
 R_rot <- 240L
-theta <- seq(0, 2 * pi / 3, length.out = R_rot + 1L)[-(R_rot + 1L)]
-psi <- (seq_len(72000L) - 0.5) * 2 * pi / 72000L
-mfun <- function(t) pmax(cos(psi - t), cos(psi - t - 2 * pi / 3), cos(psi - t - 4 * pi / 3))
-Mpsi <- vapply(theta, mfun, numeric(length(psi)))
-Emm <- crossprod(Mpsi) / length(psi)
-K_tri <- 4 * radius^2 * (2 * Emm - (pi / 2) * Em^2)
-rm(Mpsi)
-REF_DRAWS <- as_simulate_gaussian_max((K_tri + t(K_tri)) / 2, nsim = G3_GP_DRAWS, seed = SEED_AS_GP + 23L, chunk = 1000L)
+REF_DRAWS <- REF23$draws
+invisible(ew_b(2L, 3L))
 REF_TAB <- data.frame(
   kappa = kappa_23, radius = radius, rotations = R_rot, gp_draws = G3_GP_DRAWS,
   c90 = stats::quantile(REF_DRAWS, 0.90, type = 8, names = FALSE),
@@ -108,8 +101,8 @@ one_rep <- function(N, rep) {
   set.seed(SEED_G3 + 100000L * match(N, N_GRID) + rep)
   E <- lapply(seq_len(N), function(i) matrix(stats::rnorm(2L * G3_T), G3_T, 2L) %*% t(L0))   # T x 2
   X <- t(vapply(E, function(Ei) sqrt(G3_T) * colMeans(Ei), numeric(2L)))
-  K <- sun_K(Reduce(`+`, E) / N, G3_T, Kmin = 6L)
-  Om <- pooled_ewc(E, K)
+  K <- N * (G3_T - 1L)                                       # degrees of freedom of the pooled estimate
+  Om <- pooled_cov(E)
 
   W_known <- kmeans_W(X %*% inv_sqrt_sym(SIGMA0), G3_NSTART, SEED_SUP)
   Zhat <- X %*% inv_sqrt_sym(Om)
@@ -124,16 +117,17 @@ one_rep <- function(N, rep) {
     ref <- vapply(seq_len(G3_B), function(b) {
       set.seed(dseed + b)
       Zb <- matrix(stats::rnorm(2L * N), N, 2L)
-      Sb <- stats::rWishart(1L, N * K, diag(2L))[, , 1L] / (N * K)
+      Sb <- stats::rWishart(1L, K, diag(2L))[, , 1L] / K
       kmeans_W(Zb %*% inv_sqrt_sym(Sb), G3_NSTART, SEED_SUP)
     }, numeric(1L))
     p_mc <- mc_pvalue(W, ref)
   }
   data.frame(
-    N = N, replication = rep, T = G3_T, K_ewc = K, W = W, W_known = W_known, W_check = W_chk,
+    N = N, replication = rep, T = G3_T, df_cov = K, W = W, W_known = W_known, W_check = W_chk,
     missed_optimum = is.finite(W) && is.finite(W_chk) && (W_chk > W + 1e-8 * max(1, abs(W))),
     statistic = S, statistic_known = S_known,
-    p_as_p_known = mc_pvalue(S_known, REF_DRAWS), p_as_p_ewc = mc_pvalue(S, REF_DRAWS), p_mc_ewc_wishart = p_mc,
+    p_as_p_known = ew_pvalue_draws(S_known, N, 2L, 3L, REF_DRAWS), p_as_p = ew_pvalue_draws(S, N, 2L, 3L, REF_DRAWS),
+    p_as_p_first = mc_pvalue(S, REF_DRAWS), p_mc = p_mc,
     stringsAsFactors = FALSE
   )
 }
@@ -148,20 +142,19 @@ raw <- do.call(rbind, sw_parallel_lapply(
     do.call(rbind, lapply(reps, function(r) one_rep(u$N, r)))
   },
   label = paste0("Pivotal test, q = 2, G = 3 (", MODE, ")"),
-  checkpoint_dir = sw_checkpoint_dir("location_q2_G3_v2", settings = list(
+  checkpoint_dir = sw_checkpoint_dir("location_q2_G3_v3", settings = list(
     reps = G3_REPS, B = G3_B, gp = G3_GP_DRAWS, ns = G3_NSTART, chk = G3_CHECK_NSTART, T = G3_T,
     N = N_GRID, block = BLOCK))
 ))
 raw <- raw[order(raw$N, raw$replication), ]
 
-pcols <- c("AS-P-known (benchmark)" = "p_as_p_known", "AS-P-EWC (pooled)" = "p_as_p_ewc")
-if (G3_B > 0L) pcols <- c(pcols, "MC-EWC-W (pooled, exact)" = "p_mc_ewc_wishart")
+pcols <- c("AS-P (known covariance)" = "p_as_p_known", "AS-P" = "p_as_p", "AS-P (first order)" = "p_as_p_first")
+if (G3_B > 0L) pcols <- c(pcols, "MC" = "p_mc")
 summary <- summarize_pvalues(raw, pcols, "N")
 summary$se <- sqrt(summary$rejection_rate * (1 - summary$rejection_rate) / summary$n_valid)
 extra <- do.call(rbind, lapply(split(raw, raw$N), function(z) data.frame(
   N = z$N[1L],
-  rejection_10pct_as_p_ewc = mean(z$p_as_p_ewc <= 0.10, na.rm = TRUE),
-  median_K = stats::median(z$K_ewc),
+  rejection_10pct_as_p = mean(z$p_as_p <= 0.10, na.rm = TRUE),
   mean_statistic = mean(z$statistic, na.rm = TRUE),
   sd_statistic = stats::sd(z$statistic, na.rm = TRUE),
   limit_mean = mean(REF_DRAWS), limit_sd = stats::sd(REF_DRAWS),

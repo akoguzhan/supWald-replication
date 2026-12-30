@@ -9,12 +9,13 @@
 # AS-P benchmark and is compatible with the Akgun-Okui PCR procedure.
 #
 # Methods:
-#   * AS-P sup-Wald on unit-specific slope estimates
+#   * AS-P sup-Wald on unit-specific slope estimates, with the Edgeworth-
+#     corrected critical value (R/edgeworth.R); first-order version reported too
 #   * MC sup-Wald test: B = COMPARISON_MC_DRAWS fresh draws per replication.
 #     Because the whitened slope estimates are N(., I) times sigma/sigma_hat
 #     and sigma_hat^2 is independent of them, each reference statistic is the
 #     Kmeans Wald statistic of an N(0, I) sample divided by chi^2_nu / nu with
-#     nu = N (T - 1 - q); the test is exact (cf. Propositions 4.2 and 5.2).
+#     nu = N (T - 1 - q); the test is exact (cf. Propositions 7 and S.3).
 #   * naive post-Kmeans Wald
 #   * split-sample test
 #   * Akgun-Okui selective PCR joint homogeneity test
@@ -32,6 +33,7 @@ source(sw_path("R", "asymptotic_tests.R"))
 source(sw_path("R", "application_supwald_helpers.R"))
 source(sw_path("R", "selective_akgun_okui.R"))
 source(sw_path("R", "comparator_simulation_helpers.R"))
+source(sw_path("R", "edgeworth.R"))
 ensure_cran_packages(c("openxlsx", "ggplot2", "dplyr", "tidyr"))
 
 RUN_AKGUN_OKUI_SELECTIVE <- TRUE
@@ -65,6 +67,7 @@ Q <- 2L
 BETA1 <- c(0.5, -0.5)
 DIRECTION <- c(1, 0)
 reference <- as_common_g2_reference()
+invisible(ew_b(Q, G))
 
 if (N %% 8L != 0L) stop("SUPWALD_REG_COMP_N must be divisible by 8.")
 if (Tobs < 16L) stop("SUPWALD_REG_COMP_T is too small.")
@@ -144,7 +147,8 @@ run_one <- function(d, rep) {
     d = d,
     delta = delta,
     replication = rep,
-    p_as_p = as_test$p_value,
+    p_as_p = if (is.finite(as_test$statistic)) ew_pvalue_draws(as_test$statistic, N, Q, G, reference$draws) else NA_real_,
+    p_as_p_first = as_test$p_value,
     p_mc = mc_p,
     p_naive = naive_p,
     p_split = split$p_value,
@@ -164,7 +168,7 @@ run_one <- function(d, rep) {
 cells <- as.list(D_GRID)
 checkpoint_dir <- sw_checkpoint_dir(
   "regression_static_comparators",
-  settings = list(N = N, T = Tobs, d = D_GRID, reps = COMP_REPS,
+  settings = list(v = "edgeworth", N = N, T = Tobs, d = D_GRID, reps = COMP_REPS,
                   nstart = COMP_KMEANS_NSTART, pcr_nstart = SELECTIVE_PCR_NSTART,
                   mc_draws = COMP_MC_DRAWS, ao = RUN_AKGUN_OKUI_SELECTIVE,
                   variance_method = "independent")
@@ -179,6 +183,7 @@ raw <- do.call(rbind, cell_results)
 
 pmap <- c(
   "AS-P" = "p_as_p",
+  "AS-P (first order)" = "p_as_p_first",
   "MC" = "p_mc",
   "Naive" = "p_naive",
   "Split" = "p_split",
@@ -188,21 +193,23 @@ pmap <- c(
 summary <- summarize_pvalues(raw, pmap, c("N", "T", "q", "G", "d", "delta"))
 save_results_bundle(raw, summary, "regression_static_grouped")
 
-validity <- stats::aggregate(ao_valid ~ d, data = raw, FUN = mean)
+validity <- stats::aggregate(ao_valid ~ d, data = raw, FUN = function(x) mean(x, na.rm = TRUE), na.action = stats::na.pass)
 names(validity)[2L] <- "akgun_okui_valid_rate"
 utils::write.csv(validity, file.path(OUTPUT_DIR, "regression_static_grouped_validity.csv"), row.names = FALSE)
 
 acc <- stats::aggregate(
   cbind(acc_as, acc_split, acc_akgun_okui) ~ d,
   data = raw,
-  FUN = function(x) if (any(is.finite(x))) mean(x[is.finite(x)]) else NA_real_
+  FUN = function(x) if (any(is.finite(x))) mean(x[is.finite(x)]) else NA_real_,
+  na.action = stats::na.pass
 )
 utils::write.csv(acc, file.path(OUTPUT_DIR, "regression_static_grouped_clustering.csv"), row.names = FALSE)
 
 cov_diag <- stats::aggregate(
   cbind(sigma2_hat, max_common_cov_block_difference) ~ d,
   data = raw,
-  FUN = function(x) c(mean = mean(x, na.rm = TRUE), max = max(x, na.rm = TRUE))
+  FUN = function(x) c(mean = mean(x, na.rm = TRUE), max = max(x, na.rm = TRUE)),
+  na.action = stats::na.pass
 )
 utils::write.csv(cov_diag, file.path(OUTPUT_DIR, "regression_static_grouped_covariance_diagnostics.csv"), row.names = FALSE)
 

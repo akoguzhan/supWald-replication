@@ -488,12 +488,12 @@ as_mc_heterogeneous_g2_q2_reference <- function(
 # ------------------------------------------------------------------------------
 # Per-replication Monte Carlo reference statistics.
 #
-# These helpers implement the MC test of Section 2.5 literally: for every
+# These helpers implement the MC test of Section 2.6 literally: for every
 # observed sample a fresh set of B Gaussian reference samples is drawn, and the
 # SAME clustering routine (same number of starts, same iteration cap, same
 # kmeans seed, hence a common deterministic auxiliary randomization xi) is run
 # on each of them. Under Gaussian errors with known covariance this gives an
-# exact test for every B (Theorem 4.1).
+# exact test for every B (Theorem 4).
 #
 #   n, q, G      sample size, dimension, number of clusters
 #   B            number of reference draws
@@ -502,7 +502,7 @@ as_mc_heterogeneous_g2_q2_reference <- function(
 #   draw_seed    base seed for the Gaussian reference samples
 #   nu           if not NULL, each reference statistic is divided by an
 #                independent chi^2_nu / nu variable (exact MC test with an
-#                estimated common scale, Propositions 4.2 and 5.2)
+#                estimated common scale, Propositions 7 and S.3)
 # ------------------------------------------------------------------------------
 
 as_mc_reference_kmeans <- function(
@@ -549,4 +549,26 @@ mc_pvalues_by_B <- function(statistic, null_statistics, B_grid) {
     if (!is.finite(statistic) || anyNA(z)) return(NA_real_)
     (1 + sum(z >= statistic)) / (B + 1)
   }, numeric(1))
+}
+
+# ------------------------------------------------------------------------------
+# Pivotal q = 2, G = 3 limit: centered equilateral triangle with circumradius
+# 3 sqrt(3) / (2 sqrt(2 pi)), rotations over [0, 2 pi / 3) (as Table S.1).
+# ------------------------------------------------------------------------------
+as_common_q2g3_reference <- function(gp_draws = AS_GP_DRAWS, seed = SEED_AS_GP + 23L, rotations = 240L) {
+  key <- paste("common_q2g3", gp_draws, seed, rotations, sep = "_")
+  if (exists(key, envir = .as_ref_cache, inherits = FALSE)) return(get(key, envir = .as_ref_cache))
+  Erho <- sqrt(pi / 2); Em <- 3 * sqrt(3) / (2 * pi)
+  radius <- Erho * Em
+  theta <- seq(0, 2 * pi / 3, length.out = rotations + 1L)[-(rotations + 1L)]
+  psi <- (seq_len(72000L) - 0.5) * 2 * pi / 72000L
+  mfun <- function(t) pmax(cos(psi - t), cos(psi - t - 2 * pi / 3), cos(psi - t - 4 * pi / 3))
+  Mpsi <- vapply(theta, mfun, numeric(length(psi)))
+  Emm <- crossprod(Mpsi) / length(psi)
+  K <- 4 * radius^2 * (2 * Emm - (pi / 2) * Em^2)
+  draws <- as_simulate_gaussian_max((K + t(K)) / 2, nsim = gp_draws, seed = seed, chunk = 1000L)
+  out <- list(q = 2L, G = 3L, kappa = radius^2, radius = radius, draws = draws,
+              critical_95 = as.numeric(stats::quantile(draws, 0.95, type = 8, names = FALSE)))
+  assign(key, out, envir = .as_ref_cache)
+  out
 }

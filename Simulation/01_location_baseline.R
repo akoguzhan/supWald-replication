@@ -9,9 +9,12 @@
 #   * do NOT run the Monte Carlo test here.
 #
 # The panel has T = 100 periods with i.i.d. N(0, I_2) errors. All reported
-# procedures estimate the common long-run covariance matrix by the pooled EWC
-# estimator (R/feasible_covariance.R) from the sample they use; AS-P with the
-# known covariance matrix is reported as a benchmark.
+# procedures estimate the common covariance matrix by the pooled sample
+# covariance matrix, which imposes independence over time
+# (fc_location_panel_summaries in R/feasible_covariance.R), from the sample they
+# use. AS-P uses the Edgeworth-corrected critical value c + b/sqrt(n)
+# (R/edgeworth.R); the first-order version and AS-P with the known covariance
+# matrix are reported for comparison.
 # ==============================================================================
 
 if (!requireNamespace("here", quietly = TRUE)) install.packages("here", repos = "https://cloud.r-project.org")
@@ -23,6 +26,7 @@ source(sw_path("R", "parallel_utils.R"))
 source(sw_path("R", "asymptotic_tests.R"))
 source(sw_path("R", "simulation_dgps_v2.R"))
 source(sw_path("R", "feasible_covariance.R"))
+source(sw_path("R", "edgeworth.R"))
 
 sw_prepare_parallel(); sw_parallel_status()
 OUTPUT_DIR <- SIM_RESULTS_DIR
@@ -35,6 +39,8 @@ Q <- 2L
 G <- 2L
 
 reference <- as_common_g2_reference()
+invisible(ew_b(Q, G))   # stop early if the Edgeworth constants are missing
+ew_p <- function(tst, N) if (is.finite(tst$statistic)) ew_pvalue_draws(tst$statistic, N, Q, G, reference$draws) else NA_real_
 
 run_one <- function(N, d, rep) {
   loc <- sim_local_two_group_shift(N, d, q = Q, shares = c(0.5, 0.5), direction = c(1, 0))
@@ -56,9 +62,11 @@ run_one <- function(N, d, rep) {
     d = d,
     delta_original = d * N^(-1 / 4) * T_NOMINAL^(-1 / 2),
     replication = rep,
-    p_as_p = as_test$p_value,
-    p_as_p_known = as_known$p_value,
-    K_ewc = dat$K_full,
+    p_as_p = ew_p(as_test, N),
+    p_as_p_first = as_test$p_value,
+    p_as_p_known = ew_p(as_known, N),
+    p_as_p_known_first = as_known$p_value,
+    df_cov = dat$df_full,
     p_naive = naive_p,
     p_split = split$p_value,
     p_oracle = oracle$p_value,
@@ -85,7 +93,9 @@ summary <- summarize_pvalues(
   raw,
   c(
     "AS-P" = "p_as_p",
+    "AS-P (first order)" = "p_as_p_first",
     "AS-P (known covariance)" = "p_as_p_known",
+    "AS-P (known covariance, first order)" = "p_as_p_known_first",
     "Naive" = "p_naive",
     "Split" = "p_split",
     "Oracle" = "p_oracle"

@@ -337,15 +337,15 @@ pca_data <- data.frame(
 )
 
 p_pca <- ggplot(pca_data, aes(PC1, PC2, shape = origin, color = group)) +
-  geom_point(size = 2.6) +
+  geom_point(size = 2.2) +
   labs(
     x = "First principal component",
     y = "Second principal component",
     color = "Weighted Kmeans group",
     shape = "Origin"
   ) +
-  theme_bw(base_size = 11) +
-  theme(legend.position = "bottom")
+  theme_bw(base_size = 10) +
+  theme(legend.position = "bottom", legend.box = "vertical", legend.spacing.y = grid::unit(0, "pt"))
 
 if (requireNamespace("ggrepel", quietly = TRUE)) {
   p_pca <- p_pca + ggrepel::geom_text_repel(
@@ -353,7 +353,8 @@ if (requireNamespace("ggrepel", quietly = TRUE)) {
     min.segment.length = 0
   )
 }
-ggsave(file.path(results_dir, "cars_pca.pdf"), p_pca, width = 7.2, height = 5.2)
+# Printed width, fonts embedded.
+ggsave(file.path(results_dir, "cars_pca.pdf"), p_pca, width = 6, height = 4.6, device = grDevices::cairo_pdf)
 
 null_report <- null_by_G[[as.character(G_REPORT)]]
 if (!is.null(null_report)) {

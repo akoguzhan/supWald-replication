@@ -1,6 +1,44 @@
+# --- R / RStudio ---
 .Rproj.user/
 .Rhistory
 .RData
 .Ruserdata
-Paper/
+.Rapp.history
+.rcpp_cache/
+
+# --- LaTeX build files ---
+*.aux
+*.log
+*.out
+*.blg
+*.bbl
+*.synctex.gz
+*.synctex(busy)
+*.fdb_latexmk
+*.fls
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+*.build.log
+
+# --- OS / Nextcloud leftovers ---
+desktop.ini
+Thumbs.db
+.DS_Store
+*conflicted copy*
+*(conflict*
+.sync_*
+.owncloudsync.log
+.nextcloudsync.log
+~$*
+.~lock.*
+
+# --- Project-specific: data and regenerable outputs (kept out of git) ---
 Literature/
+pilot_backup_*/
+**/checkpoints/
+
+# --- LaTeX sources are not part of this repository; the scripts write tables and figures here ---
+Paper/

@@ -34,6 +34,8 @@ COMMON_DESIGNS <- data.frame(
 ERRORS <- c("gaussian", "t5", "chisq")
 OMEGA0 <- matrix(c(1, 0.5, 0.5, 1), 2L, 2L)
 REF_P <- as_common_g2_reference()
+source(sw_path("R", "edgeworth.R"))
+ew_p <- function(tst, N) if (is.finite(tst$statistic)) ew_pvalue_draws(tst$statistic, N, 2L, 2L, REF_P$draws) else NA_real_
 
 common_cells <- expand.grid(
   design = seq_len(nrow(COMMON_DESIGNS)),
@@ -65,8 +67,10 @@ common_results <- sw_parallel_lapply(
         T = Tobs,
         n_over_T = N / Tobs,
         replication = rep,
-        p_as_true_cov = as_true$p_value,
-        p_as_pooled_cov = as_pool$p_value,
+        p_as_true_cov = ew_p(as_true, N),
+        p_as_pooled_cov = ew_p(as_pool, N),
+        p_as_true_cov_first = as_true$p_value,
+        p_as_pooled_cov_first = as_pool$p_value,
         stringsAsFactors = FALSE
       )
     }))
@@ -76,7 +80,9 @@ common_results <- sw_parallel_lapply(
 raw_common <- do.call(rbind, common_results)
 summary_common <- summarize_pvalues(
   raw_common,
-  c("AS-P true covariance" = "p_as_true_cov", "AS-P pooled covariance" = "p_as_pooled_cov"),
+  c("AS-P true covariance" = "p_as_true_cov", "AS-P pooled covariance" = "p_as_pooled_cov",
+    "AS-P true covariance (first order)" = "p_as_true_cov_first",
+    "AS-P pooled covariance (first order)" = "p_as_pooled_cov_first"),
   c("covariance_design", "error", "N", "T", "n_over_T")
 )
 save_results_bundle(raw_common, summary_common, "location_common_covariance_robustness")

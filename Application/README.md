@@ -1,4 +1,4 @@
-# Empirical applications (Section 7)
+# Empirical applications (Sections 7 and S.5)
 
 ```
 Rscript Application/run_all.R
@@ -6,17 +6,17 @@ Rscript Application/run_all.R
 
 | script | paper | content |
 | --- | --- | --- |
-| `01_cars_location.R` | Table 9, Figure 4 | vehicle manufacturers, q = 6, unbalanced, G = 2, 3 |
-| `02_ff_industries_regression.R` | Tables 10-11, Figure 5 | factor loadings of the 49 Fama-French industries, q = 4, G = 2, 3 (two-step procedure for grouped slopes; SCI-PCR comparator) |
-| `04_oecd_macro_profiles.R` | Table 12, Figure 6 | OECD macroeconomic profiles, 29 countries, q = 3, G = 2, 3 (SCI-PK comparator) |
+| `01_cars_location.R` | Table S.13, Figure S.5 | vehicle manufacturers, q = 6, unbalanced, G = 2, 3 |
+| `02_ff_industries_regression.R` | Tables 3 and S.11, Figure S.3 | factor loadings of the 49 Fama-French industries, q = 4, G = 2, 3 (two-step procedure for grouped slopes; SCI-PCR comparator) |
+| `04_oecd_macro_profiles.R` | Table S.12, Figure S.4 | OECD macroeconomic profiles, 29 countries, q = 3, G = 2, 3 (SCI-PK comparator) |
 | `00_test_implementation.R` | – | common implementation of the tests used by the three scripts |
 
 Common settings (`00_test_implementation.R`):
 
 * every weighted Kmeans fit uses 100 random initializations and at most 10 Lloyd iterations; the Monte Carlo test reruns exactly this routine on each of its 9,999 Gaussian reference samples;
-* long-run covariance matrices: EWC estimator of `R/feasible_covariance.R` (K cosines by Sun's 2013 rule), the estimator used in the simulations; the Monte Carlo test redraws each reference sample's covariance matrices from Wishart(Omega_hat_i, K)/K. Vehicles: pooled within-manufacturer covariance, redrawn from its Wishart law (exact under Gaussian errors);
+* long-run covariance matrices: industry portfolios and OECD profiles use the EB-AR(1) estimator of `R/feasible_covariance.R` (`fc_eb_ar1`), the estimator used in the simulations with serially correlated errors; the Monte Carlo test generates each reference sample from the fitted autoregressions and re-estimates the covariance matrices in it (`fc_ar1_reference_draw`). Vehicles: pooled within-manufacturer covariance, redrawn from its Wishart law (exact under Gaussian errors);
 * industry portfolios: Pesaran CD statistic of the residuals, and a Monte Carlo test with the full 196 x 196 EWC covariance matrix of the stacked scores (cross-sectional dependence of any form; Driscoll-Kraay-type), K >= 2nq, Wishart redraws, 999 reference samples, 20 starts; switch off with `SUPWALD_FF_FULL_COV=false`;
-* AS-H uses the directional evaluation set for G = 2 and the numerical evaluation set of Section 3.4 of the paper for G = 3;
+* AS-H uses the directional evaluation set for G = 2 and the numerical evaluation set of Section S.2.3 of the supplement for G = 3;
 * split-sample (Patton-Weller) test: clustering on the first half of the sample, testing on the second;
 * SCI-PK (PanelKmeansInference 0.2.4): joint selective homogeneity test, 100 initializations, EWC long-run variance;
 * SCI-PCR (ClusterwiseInference 0.3.0): general-covariance decomposition, unrestricted kernel (Driscoll-Kraay type) covariance of the unit-level scores (`variance_method = "full"`), Bartlett bandwidth floor(T^(1/3)).

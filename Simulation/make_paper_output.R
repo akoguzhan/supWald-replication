@@ -1,6 +1,6 @@
 # ==============================================================================
-# Build the simulation tables (LaTeX rows) and figures (PDF) of Section 6 of
-# the paper from the CSV summaries in Simulation/Results.
+# Build the simulation tables (LaTeX rows) and figures (PDF) of Section 6
+# and Section S.4 from the CSV summaries in Simulation/Results.
 #
 #   Rscript Simulation/make_paper_output.R
 #
@@ -53,7 +53,7 @@ block <- function(label, files, expr) {
 c95 <- as_common_g2_reference()$critical_95   # c_{2,2}(0.95) used by AS-P
 sigma2 <- sqrt((8 / pi) * (1 - 2 / pi))
 
-# ---- Table 2: focused location comparison, size ------------------------------
+# ---- Table 1: focused location comparison, size ------------------------------
 block("location size table", c("location_selective_comparators_summary.csv", "location_selective_comparators_validity.csv"), {
   comp <- rd("location_selective_comparators_summary.csv")
   meth <- c("AS-P", "MC", "Split", "Yun-He", "SCI-PK", "Naive", "Oracle")
@@ -70,7 +70,9 @@ block("location size table", c("location_selective_comparators_summary.csv", "lo
 
 # ---- Figures: shared plotting helper -----------------------------------------
 # Grey scale with distinct line types and markers, so that the figures print
-# well and no series is identified by colour alone.
+# well and no series is identified by colour alone. The figures are drawn at
+# their printed width, so that the text is 9 points, and with cairo_pdf(), which
+# embeds the fonts.
 STY <- list(
   "AS-P"    = list(col = "#000000", lty = 1, pch = 16),
   "MC"      = list(col = "#000000", lty = 2, pch = 1),
@@ -83,7 +85,7 @@ STY <- list(
 draw_lines <- function(x, ylist, legend_pos = "topleft", ylim = c(0, 1), ylab = "Rejection frequency",
                        main = "", xticks = x, hline = ALPHA) {
   graphics::plot(NA, xlim = range(x), ylim = ylim, xlab = expression(d), ylab = ylab,
-                 main = main, font.main = 1, xaxt = "n")
+                 main = main, font.main = 1, cex.main = 1, xaxt = "n")
   graphics::axis(1, at = xticks)
   if (!is.null(hline)) graphics::abline(h = hline, col = "grey85", lwd = 1)
   for (m in names(ylist)) {
@@ -98,10 +100,10 @@ draw_lines <- function(x, ylist, legend_pos = "topleft", ylim = c(0, 1), ylab = 
   }
 }
 NCOL <- c("#c4c4c4", "#8c8c8c", "#505050", "#000000"); NPCH <- c(1, 2, 0, 16)
-draw_by_n <- function(main_sum, method, title, bound = FALSE) {
+draw_by_n <- function(main_sum, method, title, bound = FALSE, legend = FALSE) {
   NN <- sort(unique(main_sum$N)); dg <- sort(unique(main_sum$d))
   graphics::plot(NA, xlim = range(dg), ylim = c(0, 1), xlab = expression(d), ylab = "Rejection frequency",
-                 main = title, font.main = 1)
+                 main = title, font.main = 1, cex.main = 1)
   graphics::abline(h = ALPHA, col = "grey85")
   for (k in seq_along(NN)) {
     y <- vapply(dg, function(x) getr(main_sum, N = NN[k], d = x, method = method), numeric(1))
@@ -111,37 +113,37 @@ draw_by_n <- function(main_sum, method, title, bound = FALSE) {
   if (bound) {
     xx <- seq(0, max(dg), length.out = 200)
     graphics::lines(xx, 1 - stats::pnorm((c95 - xx^2 / (2 * pi)) / sigma2), lty = 2, lwd = 1.4)
-    leg <- c(leg, "Asymptotic lower bound"); lc <- c(lc, "black"); ll <- c(ll, 2); lp <- c(lp, NA)
+    leg <- c(leg, "Lower bound"); lc <- c(lc, "black"); ll <- c(ll, 2); lp <- c(lp, NA)
   }
-  graphics::legend("topleft", legend = leg, col = lc, lty = ll, pch = lp, lwd = 1.5, bty = "n", cex = 0.85)
+  if (legend) graphics::legend("topleft", legend = leg, col = lc, lty = ll, pch = lp, lwd = 1.5, bty = "n", cex = 0.85)
 }
 
-# ---- Figure 1: focused location comparison (power and clustering accuracy) ----
+# ---- Figure S.1: focused location comparison (power and clustering accuracy) ----
 block("focused location figure", c("location_selective_comparators_summary.csv", "location_selective_comparators_clustering.csv"), {
   comp <- rd("location_selective_comparators_summary.csv")
   acc <- rd("location_selective_comparators_clustering.csv")
   dd <- sort(unique(comp$d))
   # Only procedures that estimate the covariance matrix: Yun-He (known variance
-  # by construction) and the known-covariance benchmarks stay in Table 2.
+  # by construction) and the known-covariance benchmarks are not plotted.
   meth <- c("AS-P", "MC", "Split", "SCI-PK", "Oracle")
-  grDevices::pdf(file.path(FIG, "sim_location_power.pdf"), width = 9, height = 4.2)
-  op <- graphics::par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2.2, 0.8), cex = 0.85, las = 1)
+  grDevices::cairo_pdf(file.path(FIG, "sim_location_power.pdf"), width = 6, height = 3.1, pointsize = 9)
+  op <- graphics::par(mfrow = c(1, 2), mar = c(3.4, 3.6, 2, 0.6), mgp = c(2.4, 0.7, 0), cex = 1, las = 1)
   draw_lines(dd, setNames(lapply(meth, function(m) vapply(dd, function(x) getr(comp, d = x, method = m), numeric(1))), meth),
              main = "(a) Rejection frequency")
   acc <- acc[order(acc$d), ]
   draw_lines(acc$d, list("AS-P" = acc$acc_as, "Split" = acc$acc_split, "SCI-PK" = acc$acc_apuy),
-             ylim = c(0.5, 1), ylab = "Share of units correctly classified", main = "(b) Accuracy of the estimated partition",
+             ylim = c(0.5, 1), ylab = "Share of units correctly classified", main = "(b) Partition accuracy",
              hline = NULL)
   graphics::par(op); grDevices::dev.off()
   message("  wrote Figures/sim_location_power.pdf")
 })
 
-# ---- Figure 2: local power by sample size ------------------------------------
+# ---- Figure 1: local power by sample size ------------------------------------
 block("power by n figure", "location_asymptotic_main_summary.csv", {
   main <- rd("location_asymptotic_main_summary.csv")
-  grDevices::pdf(file.path(FIG, "sim_location_power_by_n.pdf"), width = 10, height = 3.8)
-  op <- graphics::par(mfrow = c(1, 3), mar = c(4.2, 4.2, 2.2, 0.6), cex = 0.85, las = 1)
-  draw_by_n(main, "AS-P", "(a) AS-P", bound = TRUE)
+  grDevices::cairo_pdf(file.path(FIG, "sim_location_power_by_n.pdf"), width = 6, height = 2.75, pointsize = 9)
+  op <- graphics::par(mfrow = c(1, 3), mar = c(3.4, 3.6, 2, 0.5), mgp = c(2.4, 0.7, 0), cex = 1, las = 1)
+  draw_by_n(main, "AS-P", "(a) AS-P", bound = TRUE, legend = TRUE)
   draw_by_n(main, "Split", "(b) Sample splitting")
   draw_by_n(main, "Oracle", "(c) Oracle")
   graphics::par(op); grDevices::dev.off()
@@ -152,7 +154,7 @@ block("power by n figure", "location_asymptotic_main_summary.csv", {
   write_tex(base_rows, "sim_location_baseline_size_rows.tex")
 })
 
-# ---- Table 3: finite-sample calibration (AS-P vs MC) -------------------------
+# ---- Table S.3: finite-sample calibration (AS-P vs MC) -------------------------
 block("MC calibration table", c("location_mc_finite_sample_summary.csv", "location_mc_finite_sample_calibration.csv"), {
   mcs <- rd("location_mc_finite_sample_summary.csv")
   cal <- rd("location_mc_finite_sample_calibration.csv")
@@ -169,7 +171,7 @@ block("MC calibration table", c("location_mc_finite_sample_summary.csv", "locati
   write_tex(rows, "sim_mc_calibration_rows.tex")
 })
 
-# ---- Table 4: MC test with few draws -----------------------------------------
+# ---- Table S.4: MC test with few draws -----------------------------------------
 block("small-B table", c("location_mc_small_B_summary.csv", "location_mc_small_B_power_summary.csv"), {
   sb <- rd("location_mc_small_B_summary.csv")
   Bs <- sort(unique(sb$B)); des <- c("A1", "A2", "A3", "A4")
@@ -197,9 +199,10 @@ block("small-B table", c("location_mc_small_B_summary.csv", "location_mc_small_B
   write_tex(pw, "sim_mc_small_B_power_rows.tex")
 })
 
-# ---- Table 5: rate condition -------------------------------------------------
+# ---- Table S.5: rate condition -------------------------------------------------
 block("rate table", "location_rate_condition_summary.csv", {
   rate <- rd("location_rate_condition_summary.csv")
+  if ("method" %in% names(rate)) rate <- rate[rate$method == "AS-P", ]   # Edgeworth-corrected test
   rows <- vapply(sort(unique(rate$N)), function(n) {
     z <- rate[rate$N == n, ]
     g <- z$rejection_rate[z$path == "gaussian_reference"]
@@ -209,65 +212,98 @@ block("rate table", "location_rate_condition_summary.csv", {
   write_tex(rows, "sim_rate_rows.tex")
 })
 
-# ---- Table 6: estimated covariance matrices (script 11) -----------------------
-# Cells with rho = 0.8 are run but not reported (see 11_location_estimated_covariance.R).
-block("estimated-covariance tables", "location_estimated_covariance_summary.csv", {
-  ec <- rd("location_estimated_covariance_summary.csv")
-  ec <- ec[ec$rho < 0.8, ]
-  key <- function(z) paste(z$part, z$cov, z$q, z$G, z$rho, z$N, z$T)
-  cells <- unique(ec[c("part", "cov", "q", "G", "rho", "N", "T")])
-  cells <- cells[order(cells$part, cells$cov, cells$q, cells$G, cells$rho, cells$N), ]
+# ---- Tables 2 and S.6-S.8: estimated covariance matrices (script 13) -----------------------
+# Reported procedures: with rho = 0 the variance estimator imposes i.i.d. errors
+# (AS-iid, MC-iid); with serial correlation it is the empirical-Bayes AR(1)
+# estimator (AS-EB, MC-AR1 with the parametric AR(1) reference). AS columns are
+# the Edgeworth-corrected tests. The EWC comparison is written to a separate
+# file that the paper does not include (one sentence in the text instead).
+block("estimated-covariance tables", "location_eb_ar1_summary.csv", {
+  ec <- rd("location_eb_ar1_summary.csv")
+  g <- function(z, m) pct(getr(ec, part = z$part, cov = z$cov, q = z$q, G = z$G, dgp = z$dgp, N = z$N, T = z$T, method = m))
+  serial <- function(dgp) dgp != "AR1(0)"
+  m_as <- function(dgp) if (serial(dgp)) "AS-EB" else "AS-iid"
+  m_mc <- function(dgp) if (serial(dgp)) "MC-AR1" else "MC-iid"
   lab <- c(common_shape = "Common shape", heterogeneous_shape = "Heterogeneous shape", common = "Common")
-  g <- function(z, m) pct(getr(ec, part = z$part, cov = z$cov, q = z$q, G = z$G, rho = z$rho, N = z$N, T = z$T, method = m))
-  het <- cells[cells$part %in% c("A", "C"), ]
-  rows_h <- c("% columns: design & q & G & rho & (n,T) & AS-H known & AS-H estimated (EWC) & MC known & MC estimated (EWC, Wishart reference)",
-    vapply(seq_len(nrow(het)), function(k) { z <- het[k, ]
-      paste0(lab[[z$cov]], " & ", z$q, " & ", z$G, " & ", z$rho, " & $(", z$N, ",", z$T, ")$ & ",
-             g(z, "AS-H-known (benchmark)"), " & ", g(z, "AS-H-EWC"), " & ",
-             g(z, "MC-known (benchmark)"), " & ", g(z, "MC-EWC-W (proposed)"), " \\\\") }, character(1)))
-  write_tex(rows_h, "sim_estcov_heterogeneous_rows.tex")
-  com <- cells[cells$part == "B", ]
-  rows_c <- c("% columns: rho & (n,T) & AS-P known & AS-P estimated (pooled EWC) & MC estimated (pooled EWC, Wishart reference, exact)",
-    vapply(seq_len(nrow(com)), function(k) { z <- com[k, ]
-      paste0(z$rho, " & $(", z$N, ",", z$T, ")$ & ", g(z, "AS-P-known (benchmark)"), " & ",
-             g(z, "AS-P-EWC (pooled)"), " & ", g(z, "MC-EWC-W (proposed)"), " \\\\") }, character(1)))
-  write_tex(rows_c, "sim_estcov_common_rows.tex")
-  # Main-text table: rows (n, T); columns rho = 0 and rho = 0.5, each with the
-  # asymptotic test with known covariance (benchmark), the asymptotic test with
-  # EWC estimates and the Monte Carlo test with EWC estimates and Wishart
-  # reference. Panel A: common covariance (AS-P); Panel B: heterogeneous shape (AS-H).
+  dgp_lab <- function(d) switch(d, "AR1(0)" = "$0$", "AR1(0.5)" = "$0.5$", "AR1(0.2)" = "$0.2$",
+                                "AR1(U(0,0.5))" = "$U(0,0.5)$", d)
+  cells <- unique(ec[c("part", "cov", "q", "G", "dgp", "N", "T")])
+  cells <- cells[order(cells$part, cells$cov, cells$q, cells$G, cells$dgp, cells$N, cells$T), ]
+
+  # Main-text table: rows (n, T); columns rho = 0 (known, iid AS, iid MC) and
+  # rho = 0.5 (known, EB AS, AR(1) MC). Panel A: common covariance (AS-P);
+  # Panel B: heterogeneous shape (AS-H).
   nt <- unique(cells[cells$part == "B", c("N", "T")]); nt <- nt[order(nt$N, nt$T), ]
-  main_row <- function(part, cov, m_known, m_est) vapply(seq_len(nrow(nt)), function(k) {
-    vals <- unlist(lapply(c(0, 0.5), function(r) {
-      z <- data.frame(part = part, cov = cov, q = 2L, G = 2L, rho = r, N = nt$N[k], T = nt$T[k])
-      c(g(z, m_known), g(z, m_est), g(z, "MC-EWC-W (proposed)"))
+  main_row <- function(part, cov) vapply(seq_len(nrow(nt)), function(k) {
+    vals <- unlist(lapply(c("AR1(0)", "AR1(0.5)"), function(d) {
+      z <- data.frame(part = part, cov = cov, q = 2L, G = 2L, dgp = d, N = nt$N[k], T = nt$T[k])
+      c(g(z, "AS-known (benchmark)"), g(z, m_as(d)), g(z, m_mc(d)))
     }))
     paste0("$(", nt$N[k], ",", nt$T[k], ")$ & ", paste(vals, collapse = " & "), " \\\\")
   }, character(1))
-  write_tex(main_row("B", "common", "AS-P-known (benchmark)", "AS-P-EWC (pooled)"), "sim_estcov_main_common_rows.tex")
-  write_tex(main_row("A", "heterogeneous_shape", "AS-H-known (benchmark)", "AS-H-EWC"), "sim_estcov_main_heterogeneous_rows.tex")
+  write_tex(main_row("B", "common"), "sim_estcov_main_common_rows.tex")
+  write_tex(main_row("A", "heterogeneous_shape"), "sim_estcov_main_heterogeneous_rows.tex")
+
+  # Heterogeneous serial correlation rho_i ~ U(0, 0.5) (Part R).
+  het_rho <- cells[cells$part == "R", ]
+  rows_r <- c("% columns: design & (n,T) & AS known & AS-EB & AS-EB first order & MC known & MC-AR1",
+    vapply(seq_len(nrow(het_rho)), function(k) { z <- het_rho[k, ]
+      paste0(lab[[z$cov]], " & $(", z$N, ",", z$T, ")$ & ", g(z, "AS-known (benchmark)"), " & ",
+             g(z, "AS-EB"), " & ", g(z, "AS-EB first order"), " & ",
+             g(z, "MC-known (benchmark)"), " & ", g(z, "MC-AR1"), " \\\\") }, character(1)))
+  write_tex(rows_r, "sim_estcov_hetrho_rows.tex")
+
+  # Supplement: every q = 2, G = 2 cell, Edgeworth and first-order AS.
+  full <- cells[cells$part %in% c("A", "B"), ]
+  rows_f <- c("% columns: design & rho & (n,T) & AS known & AS known first order & AS estimated & AS estimated first order & MC known & MC estimated",
+    vapply(seq_len(nrow(full)), function(k) { z <- full[k, ]
+      paste0(lab[[z$cov]], " & ", dgp_lab(z$dgp), " & $(", z$N, ",", z$T, ")$ & ",
+             g(z, "AS-known (benchmark)"), " & ", g(z, "AS-known first order (benchmark)"), " & ",
+             g(z, m_as(z$dgp)), " & ", g(z, paste(m_as(z$dgp), "first order")), " & ",
+             g(z, "MC-known (benchmark)"), " & ", g(z, m_mc(z$dgp)), " \\\\") }, character(1)))
+  write_tex(rows_f, "sim_estcov_full_rows.tex")
+
+  # Larger q and G (Part C), Monte Carlo test only.
+  big <- cells[cells$part == "C", ]
+  if (nrow(big)) {
+    rows_c <- c("% columns: q & G & rho & (n,T) & MC known & MC estimated",
+      vapply(seq_len(nrow(big)), function(k) { z <- big[k, ]
+        paste0(z$q, " & ", z$G, " & ", dgp_lab(z$dgp), " & $(", z$N, ",", z$T, ")$ & ",
+               g(z, "MC-known (benchmark)"), " & ", g(z, m_mc(z$dgp)), " \\\\") }, character(1)))
+    write_tex(rows_c, "sim_estcov_qG_rows.tex")
+  }
+
+  # EWC comparison (not included in the paper).
+  if (any(ec$method == "MC-EWC (comparison)")) {
+    ew <- cells[cells$part %in% c("A", "B", "R"), ]
+    rows_e <- c("% columns: design & rho & (n,T) & AS-EWC & MC-EWC",
+      vapply(seq_len(nrow(ew)), function(k) { z <- ew[k, ]
+        paste0(lab[[z$cov]], " & ", dgp_lab(z$dgp), " & $(", z$N, ",", z$T, ")$ & ",
+               g(z, "AS-EWC (comparison)"), " & ", g(z, "MC-EWC (comparison)"), " \\\\") }, character(1)))
+    write_tex(rows_e, "sim_estcov_ewc_comparison_rows.tex")
+  }
 })
 
-# ---- (q, G) = (2, 3) pivotal test (script 12) ---------------------------------
+# ---- Table S.9: (q, G) = (2, 3) pivotal test (script 12) ---------------------------------
 block("q2 G3 table", "location_q2_G3_summary.csv", {
   g3 <- rd("location_q2_G3_summary.csv")
-  rows <- c("% columns: n & AS-P known & AS-P estimated (pooled EWC) & MC estimated (pooled EWC, Wishart reference) & share of samples where the routine misses a better optimum",
+  rows <- c("% columns: n & AS-P known & AS-P estimated (pooled iid, Edgeworth) & MC estimated (pooled iid, Wishart reference) & share of samples where the routine misses a better optimum",
     vapply(sort(unique(g3$N)), function(n) paste0(n, " & ",
-      pct(getr(g3, N = n, method = "AS-P-known (benchmark)")), " & ",
-      pct(getr(g3, N = n, method = "AS-P-EWC (pooled)")), " & ",
-      pct(getr(g3, N = n, method = "MC-EWC-W (pooled, exact)")), " & ",
+      pct(getr(g3, N = n, method = "AS-P (known covariance)")), " & ",
+      pct(getr(g3, N = n, method = "AS-P")), " & ",
+      pct(getr(g3, N = n, method = "MC")), " & ",
       pct(g3$share_missed_optimum[g3$N == n][1L]), " \\\\"), character(1)))
   write_tex(rows, "sim_q2_G3_rows.tex")
 })
 
-# ---- Table 7: general G ------------------------------------------------------
+# ---- Table S.10: general G ------------------------------------------------------
 block("general-G table", "location_general_G_summary.csv", {
   gg <- rd("location_general_G_summary.csv")
   rows <- vapply(sort(unique(gg$N)), function(n) paste0(n, " & ", paste(pct(vapply(2:5, function(G) getr(gg, N = n, G = G, method = "AS-P"), numeric(1))), collapse = " & "), " \\\\"), character(1))
   write_tex(rows, "sim_general_G_rows.tex")
 })
 
-# ---- Table 8 and Figure 2: regression ----------------------------------------
+# ---- Table S.2 and Figure S.2: regression ----------------------------------------
 block("regression table and figure", c("regression_static_grouped_summary.csv", "regression_static_grouped_validity.csv"), {
   reg <- rd("regression_static_grouped_summary.csv")
   if (!"MC" %in% reg$method) stop("regression results are from the previous version of 04_regression_static_grouped.R; rerun it")
@@ -283,15 +319,15 @@ block("regression table and figure", c("regression_static_grouped_summary.csv", 
   acc <- if (has("regression_static_grouped_clustering.csv")) rd("regression_static_grouped_clustering.csv") else NULL
   dd <- sort(unique(reg$d))
   meth <- c("AS-P", "MC", "Split", "SCI-PCR", "Oracle")
-  grDevices::pdf(file.path(FIG, "sim_regression_power.pdf"), width = 9, height = 4.2)
-  op <- graphics::par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2.2, 0.8), cex = 0.85, las = 1)
+  grDevices::cairo_pdf(file.path(FIG, "sim_regression_power.pdf"), width = 6, height = 3.1, pointsize = 9)
+  op <- graphics::par(mfrow = c(1, 2), mar = c(3.4, 3.6, 2, 0.6), mgp = c(2.4, 0.7, 0), cex = 1, las = 1)
   draw_lines(dd, setNames(lapply(meth, function(m) vapply(dd, function(x) getr(reg, d = x, method = m), numeric(1))), meth),
              main = "(a) Rejection frequency")
   if (!is.null(acc)) {
     acc <- acc[order(acc$d), ]
     draw_lines(acc$d, list("AS-P" = acc$acc_as, "Split" = acc$acc_split, "SCI-PCR" = acc$acc_akgun_okui),
                ylim = c(0.5, 1), ylab = "Share of units correctly classified",
-               main = "(b) Accuracy of the estimated partition", hline = NULL)
+               main = "(b) Partition accuracy", hline = NULL)
   }
   graphics::par(op); grDevices::dev.off()
   message("  wrote Figures/sim_regression_power.pdf")

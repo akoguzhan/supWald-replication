@@ -490,8 +490,14 @@ app_gaussian_supwald <- function(
     cov_blocks = NULL, V_full = NULL,
     nstart = 100L, seed_fit = 314159L, seed_null = 98765L,
     iter_max = 100L, min_share = 0.05,
-    keep_null = FALSE, cov_draw_fun = NULL
+    keep_null = FALSE, cov_draw_fun = NULL, ref_draw_fun = NULL
 ) {
+  # ref_draw_fun: optional function of no arguments (blockdiag only) that
+  # returns a whole reference sample, list(X = n x q matrix, blocks = list of
+  # q x q covariance estimates computed from that sample). It replaces the
+  # Gaussian draw and cov_draw_fun: e.g. the parametric AR(1) reference of
+  # fc_ar1_reference_draw(), which re-estimates the EB-AR(1) long-run
+  # covariances in every reference sample (R/feasible_covariance.R).
   # cov_draw_fun: optional function of no arguments, called once per reference
   # draw after the Gaussian draw. It returns the covariance matrices with which
   # that reference sample is clustered (a list of blocks, or the full matrix):
@@ -499,6 +505,9 @@ app_gaussian_supwald <- function(
   # reference samples themselves are always drawn from N(0, estimate). NULL
   # gives the plug-in reference, clustered with the estimates.
   covariance_structure <- match.arg(covariance_structure)
+  if (!is.null(ref_draw_fun) && covariance_structure != "blockdiag") {
+    stop("ref_draw_fun is only available with covariance_structure = 'blockdiag'.")
+  }
   X <- as.matrix(X)
 
   if (covariance_structure == "blockdiag") {
@@ -528,8 +537,14 @@ app_gaussian_supwald <- function(
     function(b) {
       set.seed(seed_null + b)
       if (covariance_structure == "blockdiag") {
-        Z <- app_draw_block_gaussian(sqrt_blocks = sqrt_blocks)
-        blocks_b <- if (is.null(cov_draw_fun)) cov_blocks else cov_draw_fun()
+        if (!is.null(ref_draw_fun)) {
+          r_b <- ref_draw_fun()
+          Z <- r_b$X
+          blocks_b <- r_b$blocks
+        } else {
+          Z <- app_draw_block_gaussian(sqrt_blocks = sqrt_blocks)
+          blocks_b <- if (is.null(cov_draw_fun)) cov_blocks else cov_draw_fun()
+        }
         fit_b <- tryCatch(
           app_block_kmeans(
             Z, blocks_b, G, nstart = nstart, seed = seed_fit,

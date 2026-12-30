@@ -3,7 +3,9 @@
 #
 # Design: q = 2, G = 2, spherical Gaussian null with known covariance I_2,
 # n in {15, 30, 60, 120}. Under this design the MC test is exact for every B
-# (Theorem 4.1), whereas AS-P uses the first-order limit of Corollary 3.1.
+# (Theorem 4), whereas AS-P uses the Edgeworth-corrected critical value
+# c + b/sqrt(n) (R/edgeworth.R); the first-order AS-P of Corollary 1 is
+# reported too.
 #
 # The MC test is implemented literally: every outer replication draws its own
 # B = TARGET_MC_NULL_DRAWS Gaussian reference samples and reruns the same
@@ -23,6 +25,7 @@ source(sw_path("R", "progress_utils.R"))
 source(sw_path("R", "parallel_utils.R"))
 source(sw_path("R", "asymptotic_tests.R"))
 source(sw_path("R", "simulation_dgps_v2.R"))
+source(sw_path("R", "edgeworth.R"))
 
 sw_prepare_parallel(); sw_parallel_status()
 OUTPUT_DIR <- SIM_RESULTS_DIR
@@ -30,6 +33,7 @@ dir.create(OUTPUT_DIR, recursive = TRUE, showWarnings = FALSE)
 
 N_COMMON <- c(15L, 30L, 60L, 120L)
 AS_REF_COMMON <- as_common_g2_reference()
+invisible(ew_b(2L, 2L))
 B_MC <- TARGET_MC_NULL_DRAWS
 BLOCK <- 50L   # replications per parallel work unit
 
@@ -54,7 +58,8 @@ run_unit <- function(ii) {
       panel = "common spherical",
       N = N,
       replication = rep,
-      p_as = as_test$p_value,
+      p_as = if (is.finite(as_test$statistic)) ew_pvalue_draws(as_test$statistic, N, 2L, 2L, AS_REF_COMMON$draws) else NA_real_,
+      p_as_first = as_test$p_value,
       p_mc = mc_pvalue(as_test$W, ref),
       W = as_test$W,
       mc_W_critical_95 = as.numeric(stats::quantile(ref, 0.95, type = 8, names = FALSE)),
@@ -67,11 +72,11 @@ run_unit <- function(ii) {
 raw <- do.call(rbind, sw_parallel_lapply(
   as.list(seq_len(nrow(units))), run_unit,
   label = paste0("MC finite-sample calibration (", MODE, ")"),
-  checkpoint_dir = sw_checkpoint_dir("location_mc_finite_sample", settings = list(
+  checkpoint_dir = sw_checkpoint_dir("location_mc_finite_sample", settings = list(v = "edgeworth",
     reps = TARGET_MC_OUTER_REPS, B = B_MC, nstart = TARGET_MC_NSTART, N = N_COMMON, block = BLOCK))
 ))
 raw <- raw[order(raw$N, raw$replication), ]
-summary <- summarize_pvalues(raw, c("AS-P" = "p_as", "MC" = "p_mc"), c("panel", "N"))
+summary <- summarize_pvalues(raw, c("AS-P" = "p_as", "AS-P (first order)" = "p_as_first", "MC" = "p_mc"), c("panel", "N"))
 summary$B_mc <- B_MC
 save_results_bundle(raw, summary, "location_mc_finite_sample")
 
@@ -80,7 +85,9 @@ calib <- stats::aggregate(
   FUN = function(x) mean(x, na.rm = TRUE)
 )
 names(calib) <- c("N", "mean_mc_W_critical_95", "mean_W")
-calib$as_W_critical_95 <- calib$N * AS_REF_COMMON$kappa + sqrt(calib$N) * AS_REF_COMMON$critical_95
+b95 <- with(ew_b(2L, 2L), b[abs(alpha - 0.05) < 1e-9])
+calib$as_W_critical_95 <- calib$N * AS_REF_COMMON$kappa + sqrt(calib$N) * AS_REF_COMMON$critical_95 + b95
+calib$as_first_W_critical_95 <- calib$N * AS_REF_COMMON$kappa + sqrt(calib$N) * AS_REF_COMMON$critical_95
 calib$as_critical_95 <- AS_REF_COMMON$critical_95
 calib$kappa <- AS_REF_COMMON$kappa
 calib$B_mc <- B_MC

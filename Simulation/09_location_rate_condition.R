@@ -26,6 +26,7 @@ source(sw_path("R", "progress_utils.R"))
 source(sw_path("R", "parallel_utils.R"))
 source(sw_path("R", "asymptotic_tests.R"))
 source(sw_path("R", "simulation_dgps_v2.R"))
+source(sw_path("R", "edgeworth.R"))
 
 sw_prepare_parallel(); sw_parallel_status()
 OUTPUT_DIR <- SIM_RESULTS_DIR
@@ -34,6 +35,7 @@ dir.create(OUTPUT_DIR, recursive = TRUE, showWarnings = FALSE)
 N_GRID <- c(40L, 80L, 160L)
 OMEGA0 <- matrix(c(1, 0.5, 0.5, 1), 2L, 2L)
 REF <- as_common_g2_reference()
+invisible(ew_b(2L, 2L))
 
 make_rate_paths <- function(N) {
   data.frame(
@@ -78,7 +80,8 @@ cell_results <- sw_parallel_lapply(
         path = dd$path,
         n_over_T = dd$n_over_T,
         replication = rep,
-        p_as_p = tst$p_value,
+        p_as_p = if (is.finite(tst$statistic)) ew_pvalue_draws(tst$statistic, N, 2L, 2L, REF$draws) else NA_real_,
+        p_as_p_first = tst$p_value,
         statistic = tst$statistic,
         stringsAsFactors = FALSE
       )
@@ -88,7 +91,7 @@ cell_results <- sw_parallel_lapply(
 )
 
 raw <- do.call(rbind, cell_results)
-summary <- summarize_pvalues(raw, c("AS-P" = "p_as_p"), c("error", "N", "T", "path", "n_over_T"))
+summary <- summarize_pvalues(raw, c("AS-P" = "p_as_p", "AS-P (first order)" = "p_as_p_first"), c("error", "N", "T", "path", "n_over_T"))
 save_results_bundle(raw, summary, "location_rate_condition")
 
 # A second compact file reports the quantity that is most informative for the

@@ -1,10 +1,10 @@
 # ==============================================================================
 # Validity of the Monte Carlo test with a small number of draws.
 #
-# Theorem 4.1: under Gaussian errors with known covariance matrices and a
+# Theorem 4: under Gaussian errors with known covariance matrices and a
 # translation-equivariant clustering routine, P(p_MC <= alpha) equals
 # floor(alpha (B + 1)) / (B + 1) for EVERY B, whether or not the routine finds
-# the global optimum. Theorem 4.3: with estimated covariance matrices and
+# the global optimum. Theorem 5: with estimated covariance matrices and
 # non-Gaussian errors the same holds asymptotically for fixed B.
 #
 # Panel A (size). For every outer replication one observed sample and
